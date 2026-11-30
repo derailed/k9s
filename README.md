@@ -529,8 +529,6 @@ Clipboard behavior can also be controlled via environment variables:
       defaultsToFullScreen: false
       # Show full resource GVR (Group/Version/Resource) vs just R. Default: false.
       useFullGVRTitle: false
-    # Toggles icons display as not all terminal support these chars.
-    noIcons: false
     # Toggles whether k9s should check for the latest revision from the GitHub repository releases. Default is false.
     skipLatestRevCheck: false
     # Logs configuration
