@@ -173,6 +173,7 @@ func (*pfConn) MXDial() (*versioned.Clientset, error)                    { retur
 func (*pfConn) DynDial() (dynamic.Interface, error)                      { return nil, nil }
 func (*pfConn) HasMetrics() bool                                         { return false }
 func (*pfConn) CheckConnectivity() bool                                  { return false }
+func (*pfConn) ConnectivityError() error                                 { return nil }
 func (*pfConn) IsNamespaced(string) bool                                 { return false }
 func (*pfConn) SupportsResource(string) bool                             { return false }
 func (*pfConn) ValidNamespaces() ([]v1.Namespace, error)                 { return nil, nil }
