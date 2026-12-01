@@ -191,6 +191,37 @@ func TestNa(t *testing.T) {
 	}
 }
 
+func TestPad(t *testing.T) {
+	uu := map[string]struct {
+		data string
+		size int
+		e    string
+	}{
+		"ascii": {
+			data: "fred",
+			size: 6,
+			e:    "fred  ",
+		},
+		"multibyte-fits": {
+			data: "héllo",
+			size: 5,
+			e:    "héllo",
+		},
+		"multibyte-pad": {
+			data: "héllo",
+			size: 7,
+			e:    "héllo  ",
+		},
+	}
+
+	for k := range uu {
+		u := uu[k]
+		t.Run(k, func(t *testing.T) {
+			assert.Equal(t, u.e, Pad(u.data, u.size))
+		})
+	}
+}
+
 func TestTruncate(t *testing.T) {
 	uu := map[string]struct {
 		data string
