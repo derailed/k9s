@@ -181,6 +181,24 @@ func TestToTunnels(t *testing.T) {
 				},
 			},
 		},
+		"multi-spaces": {
+			specs: "c1::5432:2345/2345, c2::4321:p2/1234",
+			ports: "5432, 4321",
+			tunnels: port.PortTunnels{
+				{
+					Address:       "blee",
+					LocalPort:     "5432",
+					Container:     "c1",
+					ContainerPort: "2345",
+				},
+				{
+					Address:       "blee",
+					LocalPort:     "4321",
+					Container:     "c2",
+					ContainerPort: "1234",
+				},
+			},
+		},
 	}
 
 	for k := range uu {

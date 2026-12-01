@@ -85,7 +85,7 @@ func ToTunnels(address, specs, localPorts string) (PortTunnels, error) {
 			Address:       address,
 			Container:     a.Container,
 			ContainerPort: n,
-			LocalPort:     lps[i],
+			LocalPort:     strings.TrimSpace(lps[i]),
 		})
 	}
 
