@@ -17,6 +17,7 @@ import (
 	"github.com/derailed/k9s/internal/model"
 	"github.com/derailed/k9s/internal/slogs"
 	"github.com/derailed/k9s/internal/view/cmd"
+	kerrors "k8s.io/apimachinery/pkg/api/errors"
 	"k8s.io/apimachinery/pkg/labels"
 	"k8s.io/apimachinery/pkg/util/sets"
 )
@@ -318,6 +319,17 @@ func (c *Command) viewMetaFor(p *cmd.Interpreter) (*client.GVR, *MetaViewer, *cm
 	}
 	gvr, ok := c.alias.Resolve(p)
 	if !ok {
+		// Check if connectivity failed and report that instead of "command not found"
+		if c.app != nil && c.app.Conn() != nil {
+			connErr := c.app.Conn().ConnectivityError()
+			if connErr != nil {
+				if kerrors.IsUnauthorized(connErr) || kerrors.IsForbidden(connErr) {
+					return client.NoGVR, nil, nil, fmt.Errorf("authentication failed: %v", connErr)
+				}
+				ctx := c.app.Config.ActiveContextName()
+				return client.NoGVR, nil, nil, fmt.Errorf("unable to connect to context %q: %v", ctx, connErr)
+			}
+		}
 		return client.NoGVR, nil, nil, fmt.Errorf("`%s` command not found", p.Cmd())
 	}
 

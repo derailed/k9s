@@ -9,6 +9,7 @@ import (
 	"github.com/derailed/k9s/internal/dao"
 	"github.com/derailed/k9s/internal/view/cmd"
 	"github.com/stretchr/testify/assert"
+	kerrors "k8s.io/apimachinery/pkg/api/errors"
 )
 
 func Test_viewMetaFor(t *testing.T) {
@@ -81,4 +82,59 @@ func Test_viewMetaFor(t *testing.T) {
 			}
 		})
 	}
+}
+
+func Test_viewMetaForConnectionError(t *testing.T) {
+	apiClient := client.NewTestAPIClient()
+	apiClient.SetConnErr(errors.New("connection refused"))
+
+	mockConn := apiClient
+
+	c := &Command{
+		alias: &dao.Alias{
+			Aliases: config.NewAliases(),
+		},
+		app: &mockApp{
+			conn: mockConn,
+		},
+	}
+	c.alias.Define(client.PodGVR, "po", "pod", "pods", client.PodGVR.String())
+
+	p := cmd.NewInterpreter("unknown")
+	_, _, _, err := c.viewMetaFor(p)
+	assert.NotNil(t, err)
+	assert.Contains(t, err.Error(), "unable to connect")
+	assert.Contains(t, err.Error(), "connection refused")
+}
+
+func Test_viewMetaForAuthError(t *testing.T) {
+	apiClient := client.NewTestAPIClient()
+
+	// Create a Kubernetes Unauthorized error
+	authErr := kerrors.NewUnauthorized("user")
+	apiClient.SetConnErr(authErr)
+
+	c := &Command{
+		alias: &dao.Alias{
+			Aliases: config.NewAliases(),
+		},
+		app: &mockApp{
+			conn: apiClient,
+		},
+	}
+	c.alias.Define(client.PodGVR, "po", "pod", "pods", client.PodGVR.String())
+
+	p := cmd.NewInterpreter("unknown")
+	_, _, _, err := c.viewMetaFor(p)
+	assert.NotNil(t, err)
+	assert.Contains(t, err.Error(), "authentication failed")
+}
+
+// mockApp is a simple mock of the App struct for testing
+type mockApp struct {
+	conn client.Connection
+}
+
+func (m *mockApp) Conn() client.Connection {
+	return m.conn
 }
