@@ -66,12 +66,11 @@ func (mm MetricSeries) Keys() Times {
 }
 
 func (mm MetricSeries) Truncate(size int) {
+	if size < 0 {
+		size = 0
+	}
 	kk := mm.Keys()
-	kk = kk[0 : len(kk)-size]
-	for t := range mm {
-		if kk.Includes(t) {
-			continue
-		}
-		delete(mm, kk[0])
+	for i := 0; i < len(kk)-size; i++ {
+		delete(mm, kk[i])
 	}
 }
