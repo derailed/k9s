@@ -324,10 +324,10 @@ func (c *Command) viewMetaFor(p *cmd.Interpreter) (*client.GVR, *MetaViewer, *cm
 			connErr := c.app.Conn().ConnectivityError()
 			if connErr != nil {
 				if kerrors.IsUnauthorized(connErr) || kerrors.IsForbidden(connErr) {
-					return client.NoGVR, nil, nil, fmt.Errorf("authentication failed: %v", connErr)
+					return client.NoGVR, nil, nil, fmt.Errorf("authentication failed: %w", connErr)
 				}
 				ctx := c.app.Config.ActiveContextName()
-				return client.NoGVR, nil, nil, fmt.Errorf("unable to connect to context %q: %v", ctx, connErr)
+				return client.NoGVR, nil, nil, fmt.Errorf("unable to connect to context %q: %w", ctx, connErr)
 			}
 		}
 		return client.NoGVR, nil, nil, fmt.Errorf("`%s` command not found", p.Cmd())
