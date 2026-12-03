@@ -238,3 +238,11 @@ columns is required`,
 		})
 	}
 }
+
+func TestValidateSkinStatusAddColorType(t *testing.T) {
+	bb := []byte("k9s:\n  frame:\n    status:\n      addColor: 1\n")
+
+	err := json.NewValidator().Validate(json.SkinSchema, bb)
+	require.Error(t, err)
+	assert.Equal(t, "Invalid type. Expected: string, given: integer", err.Error())
+}
