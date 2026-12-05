@@ -132,6 +132,9 @@ type Connection interface {
 	// CheckConnectivity checks if api server connection is happy or not.
 	CheckConnectivity() bool
 
+	// ConnectivityError returns the connectivity error if one occurred.
+	ConnectivityError() error
+
 	// ActiveContext returns the current context name.
 	ActiveContext() string
 

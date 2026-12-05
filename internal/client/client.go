@@ -51,6 +51,7 @@ type APIClient struct {
 	mx                sync.RWMutex
 	cache             *cache.LRUExpireCache
 	connOK            bool
+	connErr           error
 	log               *slog.Logger
 }
 
@@ -317,6 +318,7 @@ func (a *APIClient) CheckConnectivity() bool {
 	cfg, err := a.config.RESTConfig()
 	if err != nil {
 		slog.Error("RestConfig load failed", slogs.Error, err)
+		a.setConnErr(err)
 		a.connOK = false
 		return a.connOK
 	}
@@ -324,17 +326,20 @@ func (a *APIClient) CheckConnectivity() bool {
 	client, err := kubernetes.NewForConfig(cfg)
 	if err != nil {
 		slog.Error("Unable to connect to api server", slogs.Error, err)
+		a.setConnErr(err)
 		a.setConnOK(false)
 		return a.getConnOK()
 	}
 
 	if _, err := client.ServerVersion(); err == nil {
 		a.setClient(client)
+		a.setConnErr(nil)
 		if !a.getConnOK() {
 			a.reset()
 		}
 	} else {
 		slog.Error("Unable to fetch server version", slogs.Error, err)
+		a.setConnErr(err)
 		a.setConnOK(false)
 	}
 
@@ -405,6 +410,25 @@ func (a *APIClient) setConnOK(b bool) {
 	defer a.mx.Unlock()
 
 	a.connOK = b
+}
+
+func (a *APIClient) ConnectivityError() error {
+	a.mx.RLock()
+	defer a.mx.RUnlock()
+
+	return a.connErr
+}
+
+// SetConnErr sets the connectivity error (for testing only).
+func (a *APIClient) SetConnErr(err error) {
+	a.setConnErr(err)
+}
+
+func (a *APIClient) setConnErr(err error) {
+	a.mx.Lock()
+	defer a.mx.Unlock()
+
+	a.connErr = err
 }
 
 func (a *APIClient) setLogClient(k kubernetes.Interface) {
@@ -595,6 +619,7 @@ func (a *APIClient) reset() {
 	a.setCachedClient(nil)
 	a.setClient(nil)
 	a.setLogClient(nil)
+	a.setConnErr(nil)
 	a.setConnOK(true)
 }
 
