@@ -220,7 +220,13 @@ func lessRow(isAge, isNumber, isDuration, isCapacity bool, idx int, r1, r2 Row) 
 		// Later creation time means younger, i.e. smaller age, which sorts first.
 		return r1.Age.After(r2.Age)
 	}
-	v1, v2 := r1.Fields[idx], r2.Fields[idx]
+	v1, v2 := MissingSortValue, MissingSortValue
+	if idx < len(r1.Fields) {
+		v1 = r1.Fields[idx]
+	}
+	if idx < len(r2.Fields) {
+		v2 = r2.Fields[idx]
+	}
 	return Less(isNumber, isDuration, isCapacity, r1.ID, r2.ID, v1, v2)
 }
 
