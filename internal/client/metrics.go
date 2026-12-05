@@ -7,7 +7,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"math"
 	"strconv"
 	"time"
 
@@ -346,7 +345,8 @@ func ToPercentage(v, dv int64) int {
 		return 0
 	}
 
-	return int(math.Floor((float64(v) / float64(dv)) * 100))
+	// Integer math avoids float rounding errors, e.g. 0.29*100 == 28.999...
+	return int(v * 100 / dv)
 }
 
 // ToPercentageStr computes percentage, but if v2 is 0, it will return NAValue instead of 0.
