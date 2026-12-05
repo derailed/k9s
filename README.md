@@ -501,6 +501,8 @@ Clipboard behavior can also be controlled via environment variables:
     defaultView: ""
     # Toggles whether k9s should exit when CTRL-C is pressed. When set to true, you will need to exit k9s via the :quit command. Default is false.
     noExitOnCtrlC: false
+    # The local address port-forwards bind to. When unset, uses K9S_DEFAULT_PF_ADDRESS if set, otherwise localhost.
+    portForwardAddress: localhost
     #UI settings
     ui:
       # Enable mouse support. Default false
@@ -561,6 +563,11 @@ Clipboard behavior can also be controlled via environment variables:
         memory: 100Mi
       # Enable TTY
       tty: true
+      # The image pull policy for the shell pod (Always, IfNotPresent or Never). Default is unset (cluster default).
+      imagePullPolicy: IfNotPresent
+      # Image pull secrets to use when the shell pod image lives in a private registry.
+      imagePullSecrets:
+      - name: my-registry-secret
       hostPathVolume:
       - name: docker-socket
         # Mount the Docker socket into the shell pod
