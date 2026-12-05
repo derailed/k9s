@@ -9,6 +9,7 @@ import (
 	"log/slog"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/derailed/k9s/internal/client"
 	"github.com/derailed/k9s/internal/config"
@@ -22,6 +23,7 @@ import (
 	"k8s.io/apimachinery/pkg/apis/meta/v1/unstructured"
 	"k8s.io/apimachinery/pkg/runtime"
 	"k8s.io/apimachinery/pkg/runtime/schema"
+	"k8s.io/apimachinery/pkg/util/cache"
 	"k8s.io/apimachinery/pkg/util/sets"
 	mv1beta1 "k8s.io/metrics/pkg/apis/metrics/v1beta1"
 )
@@ -83,12 +85,17 @@ var defaultPodHeader = model1.Header{
 // Pod renders a K8s Pod to screen.
 type Pod struct {
 	*Base
+
+	// facts skips the spec/status conversion, by far the most expensive part
+	// of a pod row, for pods that did not change since the last refresh.
+	facts *cache.LRUExpireCache
 }
 
 // NewPod returns a new instance.
 func NewPod() *Pod {
 	return &Pod{
-		Base: new(Base),
+		Base:  new(Base),
+		facts: cache.NewLRUExpireCache(podFactsCacheSize),
 	}
 }
 
@@ -147,30 +154,17 @@ func (p *Pod) Render(o any, _ string, row *model1.Row) error {
 }
 
 func (p *Pod) defaultRow(pwm *PodWithMetrics, row *model1.Row) error {
-	var st v1.PodStatus
-	if err := runtime.DefaultUnstructuredConverter.FromUnstructured(pwm.Raw.Object["status"].(map[string]any), &st); err != nil {
+	f, err := p.factsFor(pwm.Raw)
+	if err != nil {
 		return err
 	}
-	spec := new(v1.PodSpec)
-	if err := runtime.DefaultUnstructuredConverter.FromUnstructured(pwm.Raw.Object["spec"].(map[string]any), spec); err != nil {
-		return err
-	}
-
-	dt := pwm.Raw.GetDeletionTimestamp()
-	cReady, _, cRestarts, lastRestart := p.ContainerStats(st.ContainerStatuses)
-
-	iReady, iTotal, iRestarts := p.initContainerStats(spec.InitContainers, st.InitContainerStatuses)
-	cReady += iReady
-	allCounts := len(spec.Containers) + iTotal
-	rgr, rgt := p.readinessGateStats(spec, &st)
-	ready := hasPodReadyCondition(st.Conditions)
 
 	var ccmx []mv1beta1.ContainerMetrics
 	if pwm.MX != nil {
 		ccmx = pwm.MX.Containers
 	}
-	c, r := gatherPodMX(spec, ccmx)
-	phase := p.Phase(dt, spec, &st)
+	ccpu, cmem := currentRes(ccmx)
+	c, r := metric{cpu: ccpu.MilliValue(), mem: cmem.Value()}, f.res
 
 	ns, n := pwm.Raw.GetNamespace(), pwm.Raw.GetName()
 
@@ -178,12 +172,12 @@ func (p *Pod) defaultRow(pwm *PodWithMetrics, row *model1.Row) error {
 	row.Fields = model1.Fields{
 		ns,
 		n,
-		computeVulScore(ns, pwm.Raw.GetLabels(), spec),
+		imagesVulScore(ns, f.labels, f.images),
 		"●",
-		strconv.Itoa(cReady) + "/" + strconv.Itoa(allCounts),
-		phase,
-		strconv.Itoa(cRestarts + iRestarts),
-		ToAge(lastRestart),
+		f.ready,
+		f.phase,
+		f.restarts,
+		ToAge(f.lastRestart),
 		toMc(c.cpu),
 		toMc(r.cpu) + ":" + toMc(r.lcpu),
 		client.ToPercentageStr(c.cpu, r.cpu),
@@ -193,19 +187,95 @@ func (p *Pod) defaultRow(pwm *PodWithMetrics, row *model1.Row) error {
 		client.ToPercentageStr(c.mem, r.mem),
 		client.ToPercentageStr(c.mem, r.lmem),
 		toMc(r.gpu) + ":" + toMc(r.lgpu),
-		na(st.PodIP),
-		na(PodNodeName(spec)),
-		na(spec.ServiceAccountName),
-		asNominated(st.NominatedNodeName),
-		asReadinessGate(spec, &st),
-		p.mapQOS(st.QOSClass),
-		mapToStr(pwm.Raw.GetLabels()),
-		AsStatus(p.diagnose(phase, cReady, allCounts, ready, rgr, rgt)),
+		f.ip,
+		f.node,
+		f.sa,
+		f.nominated,
+		f.gates,
+		f.qos,
+		f.labelStr,
+		f.valid,
 		ToAge(pwm.Raw.GetCreationTimestamp()),
 	}
 	stashAge(row, pwm.Raw.GetCreationTimestamp())
 
 	return nil
+}
+
+// podFacts holds the row values derived from a pod spec and status.
+// None of them depend on time or metrics, so they hold as long as the
+// pod resourceVersion does.
+type podFacts struct {
+	rv                                  string
+	ready, phase, restarts              string
+	lastRestart                         metav1.Time
+	res                                 metric
+	ip, node, sa, nominated, gates, qos string
+	labels                              map[string]string
+	labelStr, valid                     string
+	images                              []string
+}
+
+const (
+	podFactsCacheSize = 50_000
+	podFactsTTL       = 10 * time.Minute
+)
+
+func (p *Pod) factsFor(u *unstructured.Unstructured) (*podFacts, error) {
+	uid, rv := string(u.GetUID()), u.GetResourceVersion()
+	cached := p.facts != nil && uid != "" && rv != ""
+	if cached {
+		if v, ok := p.facts.Get(uid); ok {
+			if f, ok := v.(*podFacts); ok && f.rv == rv {
+				return f, nil
+			}
+		}
+	}
+
+	var st v1.PodStatus
+	if err := runtime.DefaultUnstructuredConverter.FromUnstructured(u.Object["status"].(map[string]any), &st); err != nil {
+		return nil, err
+	}
+	spec := new(v1.PodSpec)
+	if err := runtime.DefaultUnstructuredConverter.FromUnstructured(u.Object["spec"].(map[string]any), spec); err != nil {
+		return nil, err
+	}
+
+	dt := u.GetDeletionTimestamp()
+	cReady, _, cRestarts, lastRestart := p.ContainerStats(st.ContainerStatuses)
+
+	iReady, iTotal, iRestarts := p.initContainerStats(spec.InitContainers, st.InitContainerStatuses)
+	cReady += iReady
+	allCounts := len(spec.Containers) + iTotal
+	rgr, rgt := p.readinessGateStats(spec, &st)
+	ready := hasPodReadyCondition(st.Conditions)
+	_, r := gatherPodMX(spec, nil)
+	phase := p.Phase(dt, spec, &st)
+	lbls := u.GetLabels()
+
+	f := podFacts{
+		rv:          rv,
+		ready:       strconv.Itoa(cReady) + "/" + strconv.Itoa(allCounts),
+		phase:       phase,
+		restarts:    strconv.Itoa(cRestarts + iRestarts),
+		lastRestart: lastRestart,
+		res:         r,
+		ip:          na(st.PodIP),
+		node:        na(PodNodeName(spec)),
+		sa:          na(spec.ServiceAccountName),
+		nominated:   asNominated(st.NominatedNodeName),
+		gates:       asReadinessGate(spec, &st),
+		qos:         p.mapQOS(st.QOSClass),
+		labels:      lbls,
+		labelStr:    mapToStr(lbls),
+		valid:       AsStatus(p.diagnose(phase, cReady, allCounts, ready, rgr, rgt)),
+		images:      ExtractImages(spec),
+	}
+	if cached {
+		p.facts.Add(uid, &f, podFactsTTL)
+	}
+
+	return &f, nil
 }
 
 // Healthy checks component health.
