@@ -79,9 +79,12 @@ func jobCtx(fqn, uid string) ContextFunc {
 }
 
 func (c *CronJob) bindKeys(aa *ui.KeyActions) {
-	if c.App().Config.IsReadOnly() {
-		return
+	if !c.App().Config.IsReadOnly() {
+		c.bindDangerousKeys(aa)
 	}
+}
+
+func (c *CronJob) bindDangerousKeys(aa *ui.KeyActions) {
 	aa.Bulk(ui.KeyMap{
 		ui.KeyT: ui.NewKeyAction("Trigger", c.triggerCmd, true),
 		ui.KeyS: ui.NewKeyAction("Suspend/Resume", c.toggleSuspendCmd, true),
