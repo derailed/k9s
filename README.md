@@ -1455,7 +1455,7 @@ k9s:
       modifyColor: powderblue
       addColor: lightskyblue
       errorColor: indianred
-      highlightcolor: royalblue
+      highlightColor: royalblue
       killColor: slategray
       completedColor: gray
     # Border title styles.
