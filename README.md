@@ -501,6 +501,8 @@ Clipboard behavior can also be controlled via environment variables:
     defaultView: ""
     # Toggles whether k9s should exit when CTRL-C is pressed. When set to true, you will need to exit k9s via the :quit command. Default is false.
     noExitOnCtrlC: false
+    # The local address port-forwards bind to. When unset, uses K9S_DEFAULT_PF_ADDRESS if set, otherwise localhost.
+    portForwardAddress: localhost
     #UI settings
     ui:
       # Enable mouse support. Default false
@@ -561,6 +563,11 @@ Clipboard behavior can also be controlled via environment variables:
         memory: 100Mi
       # Enable TTY
       tty: true
+      # The image pull policy for the shell pod (Always, IfNotPresent or Never). Default is unset (cluster default).
+      imagePullPolicy: IfNotPresent
+      # Image pull secrets to use when the shell pod image lives in a private registry.
+      imagePullSecrets:
+      - name: my-registry-secret
       hostPathVolume:
       - name: docker-socket
         # Mount the Docker socket into the shell pod
@@ -1301,7 +1308,7 @@ Example: Dracula Skin ;)
 
 <img src="assets/skins/dracula.png" alt="Dracula Skin">
 
-You can style K9s based on your own sense of look and style. Skins are YAML files, that enable a user to change the K9s presentation layer. See this repo `skins` directory for examples.
+You can style K9s based on your own sense of look and style. Skins are YAML files, that enable a user to change the K9s presentation layer. See this repo `skins` directory for examples, or browse the [skin gallery](SKINS.md) for a preview of each one.
 You can skin k9s by default by specifying a UI.skin attribute. You can also change K9s skins based on the context you are connecting too.
 In this case, you can specify a skin field on your cluster config aka `skin: dracula` (just the name of the skin file without the extension!) and copy this repo
 `skins/dracula.yaml` to `$XDG_CONFIG_HOME/k9s/skins/` directory. You can also change the skin by setting `K9S_SKIN` in the environment, e.g. `export K9S_SKIN="dracula"`.
