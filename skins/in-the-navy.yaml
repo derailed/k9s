@@ -96,7 +96,7 @@ k9s:
         - *err
     yaml:
       keyColor: *steel
-      colorColor: *blue
+      colonColor: *blue
       valueColor: *royal
     logs:
       fgColor: *dark
