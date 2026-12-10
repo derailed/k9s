@@ -66,7 +66,8 @@ func (s *Secret) decodeYAML(path string, showManaged bool) (string, error) {
 		}
 	}
 	if decoded, err := ExtractSecrets(o); err == nil {
-		u.Object["data"] = decoded
+		delete(u.Object, "data")
+		u.Object["stringData"] = decoded
 	}
 
 	var (
