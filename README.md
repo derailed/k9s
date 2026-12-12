@@ -531,6 +531,8 @@ Clipboard behavior can also be controlled via environment variables:
       defaultsToFullScreen: false
       # Show full resource GVR (Group/Version/Resource) vs just R. Default: false.
       useFullGVRTitle: false
+      # Show CPU and memory with units (250m, 1.5, 512Mi, 1.2Gi) instead of bare millicores and MiB. Default: false.
+      humanizeResources: false
     # Toggles whether k9s should check for the latest revision from the GitHub repository releases. Default is false.
     skipLatestRevCheck: false
     # Logs configuration

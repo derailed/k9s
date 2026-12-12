@@ -14,6 +14,7 @@ import (
 	"github.com/derailed/k9s/internal/config"
 	"github.com/derailed/k9s/internal/model"
 	"github.com/derailed/k9s/internal/model1"
+	"github.com/derailed/k9s/internal/render"
 	"github.com/derailed/k9s/internal/slogs"
 	"github.com/fsnotify/fsnotify"
 )
@@ -307,6 +308,9 @@ func (c *Configurator) RefreshStyles(s synchronizer) {
 	}
 	if c.Styles == nil {
 		c.Styles = config.NewStyles()
+	}
+	if c.Config != nil && c.Config.K9s != nil {
+		render.SetHumanizeResources(c.Config.K9s.UI.HumanizeResources)
 	}
 	defer c.loadSkinFile(s)
 

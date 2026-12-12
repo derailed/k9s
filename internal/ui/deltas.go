@@ -32,7 +32,11 @@ func deltaNumb(o, n string) (string, bool) {
 		return delta, ok
 	}
 
-	j, _ := numerical(n)
+	j, ok := numerical(n)
+	if !ok {
+		// e.g. "1" -> "1.5" cores: let the quantity comparison decide.
+		return delta, false
+	}
 	switch {
 	case i < j:
 		delta = PlusSign
