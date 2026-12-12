@@ -44,7 +44,17 @@ type Browser struct {
 	updating      bool
 	actionsLoaded atomic.Bool
 	firstView     atomic.Int32
+
+	// Live filtering: re-filter rows already in memory as the user types,
+	// instead of reloading the whole model when the filter is accepted.
+	filterMx     sync.Mutex
+	filterTimer  *time.Timer
+	loadedLabels string // label selector the model data was last reloaded with
 }
+
+// liveFilterDelay debounces live filtering so a burst of keystrokes
+// (paste, fast typing) costs one re-render instead of one per key.
+const liveFilterDelay = 30 * time.Millisecond
 
 // NewBrowser returns a new browser.
 func NewBrowser(gvr *client.GVR) ResourceViewer {
@@ -177,6 +187,7 @@ func (b *Browser) Start() {
 	b.GetModel().AddListener(b)
 	b.Table.Start()
 	b.CmdBuff().AddListener(b)
+	b.loadedLabels = labelsString(b.GetModel().GetLabelSelector())
 	if err := b.GetModel().Watch(b.prepareContext()); err != nil {
 		go func() {
 			time.Sleep(500 * time.Millisecond)
@@ -195,6 +206,7 @@ func (b *Browser) Stop() {
 		b.cancelFn = nil
 	}
 	b.mx.Unlock()
+	b.stopLiveFilter()
 	b.GetModel().RemoveListener(b)
 	b.CmdBuff().RemoveListener(b)
 	b.Table.Stop()
@@ -212,7 +224,60 @@ func (b *Browser) SetLabelSelector(sel labels.Selector, wipe bool) {
 }
 
 // BufferChanged indicates the buffer was changed.
-func (*Browser) BufferChanged(_, _ string) {}
+// Plain text and fuzzy filters are applied live against the rows already in
+// memory. Label selectors change what the model loads, so they still wait for
+// the buffer to be accepted.
+func (b *Browser) BufferChanged(text, _ string) {
+	if internal.IsLabelSelector(text) {
+		return
+	}
+
+	b.filterMx.Lock()
+	defer b.filterMx.Unlock()
+	if b.filterTimer != nil {
+		b.filterTimer.Stop()
+	}
+	b.filterTimer = time.AfterFunc(liveFilterDelay, func() {
+		b.renderFiltered(false)
+	})
+}
+
+func (b *Browser) stopLiveFilter() {
+	b.filterMx.Lock()
+	defer b.filterMx.Unlock()
+	if b.filterTimer != nil {
+		b.filterTimer.Stop()
+		b.filterTimer = nil
+	}
+}
+
+// renderFiltered re-applies the current filter to the model's cached rows and
+// redraws the table, without going back to the informer cache or the API.
+func (b *Browser) renderFiltered(pushHistory bool) {
+	mdata := b.GetModel().Peek()
+	if mdata.HeaderCount() == 0 {
+		return // nothing loaded yet; the first model update will render
+	}
+	cdata := b.Update(mdata, b.App().Conn().HasMetrics())
+	b.app.QueueUpdateDraw(func() {
+		if b.getUpdating() {
+			return
+		}
+		b.setUpdating(true)
+		defer b.setUpdating(false)
+		b.UpdateUI(cdata, mdata)
+		if pushHistory && b.GetRowCount() > 1 {
+			b.App().filterHistory.Push(b.CmdBuff().GetText())
+		}
+	})
+}
+
+func labelsString(sel labels.Selector) string {
+	if sel == nil {
+		return ""
+	}
+	return sel.String()
+}
 
 // BufferCompleted indicates input was accepted.
 func (b *Browser) BufferCompleted(text, _ string) {
@@ -230,25 +295,20 @@ func (b *Browser) BufferActive(state bool, _ model.BufferKind) {
 	if state {
 		return
 	}
-	if err := b.GetModel().Refresh(b.GetContext()); err != nil {
-		slog.Error("Model refresh failed",
-			slogs.GVR, b.GVR(),
-			slogs.Error, err,
-		)
+	b.stopLiveFilter()
+
+	// Only reload the model when the label selector changed; text filters
+	// are applied client-side to the rows already in memory.
+	if sel := labelsString(b.GetModel().GetLabelSelector()); sel != b.loadedLabels {
+		if err := b.GetModel().Refresh(b.GetContext()); err != nil {
+			slog.Error("Model refresh failed",
+				slogs.GVR, b.GVR(),
+				slogs.Error, err,
+			)
+		}
+		b.loadedLabels = sel
 	}
-	mdata := b.GetModel().Peek()
-	cdata := b.Update(mdata, b.App().Conn().HasMetrics())
-	b.app.QueueUpdateDraw(func() {
-		if b.getUpdating() {
-			return
-		}
-		b.setUpdating(true)
-		defer b.setUpdating(false)
-		b.UpdateUI(cdata, mdata)
-		if b.GetRowCount() > 1 {
-			b.App().filterHistory.Push(b.CmdBuff().GetText())
-		}
-	})
+	b.renderFiltered(true)
 }
 
 func (b *Browser) prepareContext() context.Context {
