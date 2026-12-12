@@ -630,7 +630,7 @@ func (p *Pod) Sanitize(ctx context.Context, ns string) (int, error) {
 			continue
 		}
 
-		if toastPhases.Has(render.PodStatus(&pod)) {
+		if pod.DeletionTimestamp == nil && toastPhases.Has(render.PodStatus(&pod)) {
 			// !!BOZO!! Might need to bump timeout otherwise rev limit if too many??
 			fqn := client.FQN(pod.Namespace, pod.Name)
 			slog.Debug("Sanitizing resource", slogs.FQN, fqn)
