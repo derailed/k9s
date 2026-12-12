@@ -41,9 +41,21 @@ func TestSeriesTruncate(t *testing.T) {
 	uu := map[string]struct {
 		n, e int
 	}{
-		"one": {
-			n: 1,
-			e: 4,
+		"keeps-newest": {
+			n: 2,
+			e: 2,
+		},
+		"size-equals-len": {
+			n: 5,
+			e: 5,
+		},
+		"size-exceeds-len": {
+			n: 6,
+			e: 5,
+		},
+		"zero": {
+			n: 0,
+			e: 0,
 		},
 	}
 
@@ -57,14 +69,29 @@ func TestSeriesTruncate(t *testing.T) {
 	}
 }
 
+func TestSeriesTruncateKeepsNewest(t *testing.T) {
+	base := time.Now()
+	ss := tchart.MetricSeries{}
+	for i := 0; i < 5; i++ {
+		ss[base.Add(time.Duration(i)*time.Minute)] = float64(i)
+	}
+	ss.Truncate(2)
+	kk := ss.Keys()
+	if assert.Len(t, kk, 2) {
+		assert.Equal(t, 3.0, ss[kk[0]])
+		assert.Equal(t, 4.0, ss[kk[1]])
+	}
+}
+
 // Helpers...
 
 func makeSeries() tchart.MetricSeries {
+	base := time.Now()
 	return tchart.MetricSeries{
-		time.Now(): -100,
-		time.Now(): 0,
-		time.Now(): 100,
-		time.Now(): 50,
-		time.Now(): 10,
+		base:                      -100,
+		base.Add(time.Minute):     0,
+		base.Add(2 * time.Minute): 100,
+		base.Add(3 * time.Minute): 50,
+		base.Add(4 * time.Minute): 10,
 	}
 }
