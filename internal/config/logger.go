@@ -26,6 +26,7 @@ type Logger struct {
 	DisableAutoscroll bool  `json:"disableAutoscroll" yaml:"disableAutoscroll"`
 	ColumnLock        bool  `json:"columnLock" yaml:"columnLock"`
 	ShowTime          bool  `json:"showTime" yaml:"showTime"`
+	ColorLevels       bool  `json:"colorLevels" yaml:"colorLevels"`
 	LogBufferSize     int   `json:"logBufferSize" yaml:"logBufferSize"`
 }
 
