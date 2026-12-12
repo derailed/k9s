@@ -493,7 +493,7 @@ Clipboard behavior can also be controlled via environment variables:
     refreshRate: 2
     # Overrides the default k8s api server requests timeout. Defaults 120s
     apiServerTimeout: 15s
-    # Number of retries once the connection to the api-server is lost. Default 15.
+    # Number of retries once the connection to the api-server is lost. Default 5.
     maxConnRetry: 5
     # Indicates whether modification commands like delete/kill/edit are disabled. Default is false
     readOnly: false
@@ -537,7 +537,7 @@ Clipboard behavior can also be controlled via environment variables:
     logger:
       # Defines the number of lines to return. Default 100
       tail: 200
-      # Defines the total number of log lines to allow in the view. Default 1000
+      # Defines the total number of log lines to allow in the view. Default 5000
       buffer: 500
       # Represents how far to go back in the log timeline in seconds. Setting to -1 will tail logs. Default is -1.
       sinceSeconds: 300 # => tail the last 5 mins.
