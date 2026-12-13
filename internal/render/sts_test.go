@@ -22,14 +22,18 @@ func TestStatefulSetRender(t *testing.T) {
 	assert.Equal(t, model1.Fields{"default", "nginx-sts", "n/a", "4/4", "app=nginx-sts", "nginx-sts", "nginx", "k8s.gcr.io/nginx-slim:0.8", "app=nginx-sts", ""}, r.Fields[:len(r.Fields)-1])
 }
 
-func TestStatefulSetColorer(t *testing.T) {
+func TestStatefulSetColorerFunc(t *testing.T) {
 	uu := map[string]struct {
-		ready string
-		e     tcell.Color
+		ready, valid string
+		e            tcell.Color
 	}{
 		"scaled-to-zero": {ready: "0/0", e: model1.PendingColor},
 		"healthy":        {ready: "2/2", e: model1.StdColor},
-		"not-ready":      {ready: "1/2", e: model1.ErrColor},
+		"not-ready": {
+			ready: "1/2",
+			valid: "want 2 replicas got 1 available",
+			e:     model1.ErrColor,
+		},
 	}
 
 	h := model1.Header{
@@ -41,13 +45,9 @@ func TestStatefulSetColorer(t *testing.T) {
 	var r render.StatefulSet
 	for k, u := range uu {
 		t.Run(k, func(t *testing.T) {
-			valid := ""
-			if k == "not-ready" {
-				valid = "want 2 replicas got 1 available"
-			}
 			re := model1.RowEvent{
 				Kind: model1.EventUnchanged,
-				Row:  model1.Row{Fields: model1.Fields{"fred", u.ready, valid}},
+				Row:  model1.Row{Fields: model1.Fields{"fred", u.ready, u.valid}},
 			}
 			assert.Equal(t, u.e, r.ColorerFunc()("", h, &re))
 		})
