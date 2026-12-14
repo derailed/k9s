@@ -137,7 +137,7 @@ func editDecodedSecret(app *App, path string) error {
 		if !edit(app, &shellOpts{clear: true, args: []string{tmpFile.Name()}}) {
 			if !bytes.Equal(buf, original) {
 				keepFile = true
-				slog.Info("decoded secret edit kept", "path", tmpFile.Name())
+				slog.Info("decoded secret edit kept", slogs.Path, tmpFile.Name())
 			}
 			return fmt.Errorf("editor command failed")
 		}
@@ -152,7 +152,7 @@ func editDecodedSecret(app *App, path string) error {
 				return nil
 			}
 			keepFile = true
-			slog.Info("decoded secret edit kept", "path", tmpFile.Name())
+			slog.Info("decoded secret edit kept", slogs.Path, tmpFile.Name())
 			app.Flash().Errf("Save failed. The kept file path is in the editor comment")
 			return nil
 		}
@@ -172,15 +172,15 @@ func editDecodedSecret(app *App, path string) error {
 	}
 }
 
-// secretEditErrLead is the first line of the comment block written when a
+// editErrLead is the first line of the comment block written when a
 // decoded save fails. The flash bar is one row, so the error and the kept
 // path are reopened in the editor instead.
-const secretEditErrLead = "# k9s: the save failed. This file is kept."
+const editErrLead = "# k9s: the save failed. This file is kept."
 
 func annotateSecretEditError(body []byte, saveErr error, path string) []byte {
 	body = stripSecretEditError(body)
 	var b strings.Builder
-	b.WriteString(secretEditErrLead)
+	b.WriteString(editErrLead)
 	b.WriteByte('\n')
 	for _, line := range strings.Split(strings.TrimRight(saveErr.Error(), "\n"), "\n") {
 		b.WriteString("# ")
@@ -196,7 +196,7 @@ func annotateSecretEditError(body []byte, saveErr error, path string) []byte {
 }
 
 func stripSecretEditError(body []byte) []byte {
-	lead := []byte(secretEditErrLead + "\n")
+	lead := []byte(editErrLead + "\n")
 	if !bytes.HasPrefix(body, lead) {
 		return body
 	}

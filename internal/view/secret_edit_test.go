@@ -19,12 +19,12 @@ func TestSecretEditErrorCommentRoundTrip(t *testing.T) {
 
 	annotated := annotateSecretEditError(body, saveErr, path)
 
-	assert.True(t, bytes.HasPrefix(annotated, []byte(secretEditErrLead+"\n")))
+	assert.True(t, bytes.HasPrefix(annotated, []byte(editErrLead+"\n")))
 	assert.Contains(t, string(annotated), "# stringData.PORT must be a string\n")
 	assert.Contains(t, string(annotated), "# second line\n")
 	assert.Contains(t, string(annotated), "# "+path+"\n#\n")
 	assert.Equal(t, body, stripSecretEditError(annotated))
-	assert.Equal(t, 1, bytes.Count(annotateSecretEditError(annotated, saveErr, path), []byte(secretEditErrLead)))
+	assert.Equal(t, 1, bytes.Count(annotateSecretEditError(annotated, saveErr, path), []byte(editErrLead)))
 	assert.Equal(t, body, stripSecretEditError(body))
 }
 
