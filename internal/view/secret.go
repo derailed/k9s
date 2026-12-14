@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"log/slog"
 	"os"
+	"strings"
 
 	"github.com/derailed/k9s/internal/client"
 	"github.com/derailed/k9s/internal/config/data"
@@ -124,35 +125,88 @@ func editDecodedSecret(app *App, path string) error {
 			slog.Debug("Failed to remove temp file", slogs.Error, e)
 		}
 	}()
-
-	if _, e := tmpFile.Write(original); e != nil {
-		tmpFile.Close()
-		return fmt.Errorf("failed to write temp file: %w", e)
-	}
-	tmpFile.Close()
-
-	if !edit(app, &shellOpts{clear: true, args: []string{tmpFile.Name()}}) {
-		return fmt.Errorf("editor command failed")
+	if e := tmpFile.Close(); e != nil {
+		return fmt.Errorf("failed to close temp file: %w", e)
 	}
 
-	edited, err := os.ReadFile(tmpFile.Name())
-	if err != nil {
-		return fmt.Errorf("failed to read edited file: %w", err)
-	}
+	buf := original
+	for {
+		if e := os.WriteFile(tmpFile.Name(), buf, 0600); e != nil {
+			return fmt.Errorf("failed to write temp file: %w", e)
+		}
+		if !edit(app, &shellOpts{clear: true, args: []string{tmpFile.Name()}}) {
+			if !bytes.Equal(buf, original) {
+				keepFile = true
+				slog.Info("decoded secret edit kept", "path", tmpFile.Name())
+			}
+			return fmt.Errorf("editor command failed")
+		}
 
-	if bytes.Equal(original, edited) {
-		app.Flash().Info("Edit canceled, no changes made")
+		edited, e := os.ReadFile(tmpFile.Name())
+		if e != nil {
+			return fmt.Errorf("failed to read edited file: %w", e)
+		}
+		if bytes.Equal(buf, edited) {
+			if bytes.Equal(buf, original) {
+				app.Flash().Info("Edit canceled, no changes made")
+				return nil
+			}
+			keepFile = true
+			slog.Info("decoded secret edit kept", "path", tmpFile.Name())
+			app.Flash().Errf("Save failed. The kept file path is in the editor comment")
+			return nil
+		}
+
+		payload := stripSecretEditError(edited)
+		if bytes.Equal(payload, original) {
+			app.Flash().Info("Edit canceled, no changes made")
+			return nil
+		}
+		if e := sec.UpdateFromEditedYAML(path, openedRV, payload); e != nil {
+			buf = annotateSecretEditError(payload, e, tmpFile.Name())
+			continue
+		}
+
+		app.Flash().Infof("Secret %s updated successfully", path)
 		return nil
 	}
+}
 
-	if err := sec.UpdateFromEditedYAML(path, openedRV, edited); err != nil {
-		keepFile = true
-		return fmt.Errorf("failed to update secret: %w\nedited file kept at %s", err, tmpFile.Name())
+// secretEditErrLead is the first line of the comment block written when a
+// decoded save fails. The flash bar is one row, so the error and the kept
+// path are reopened in the editor instead.
+const secretEditErrLead = "# k9s: the save failed. This file is kept."
+
+func annotateSecretEditError(body []byte, saveErr error, path string) []byte {
+	body = stripSecretEditError(body)
+	var b strings.Builder
+	b.WriteString(secretEditErrLead)
+	b.WriteByte('\n')
+	for _, line := range strings.Split(strings.TrimRight(saveErr.Error(), "\n"), "\n") {
+		b.WriteString("# ")
+		b.WriteString(strings.TrimRight(line, "\r"))
+		b.WriteByte('\n')
+	}
+	b.WriteString("# ")
+	b.WriteString(path)
+	b.WriteString("\n#\n")
+	b.Write(body)
+
+	return []byte(b.String())
+}
+
+func stripSecretEditError(body []byte) []byte {
+	lead := []byte(secretEditErrLead + "\n")
+	if !bytes.HasPrefix(body, lead) {
+		return body
+	}
+	rest := body[len(lead):]
+	end := bytes.Index(rest, []byte("#\n"))
+	if end < 0 {
+		return body
 	}
 
-	app.Flash().Infof("Secret %s updated successfully", path)
-
-	return nil
+	return rest[end+2:]
 }
 
 func (s *Secret) decodeCmd(evt *tcell.EventKey) *tcell.EventKey {
