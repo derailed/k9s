@@ -408,7 +408,7 @@ K9s uses aliases to navigate most K8s resources.
 | Launch pulses view                                                              | `:`pulses or pu⏎              |                                                                        |
 | Launch XRay view                                                                | `:`xray RESOURCE [NAMESPACE]⏎  | RESOURCE can be one of po, svc, dp, rs, sts, ds, NAMESPACE is optional |
 | Launch Popeye view                                                              | `:`popeye or pop⏎              | See [popeye](#popeye)                                                  |
-| Mark resource                                                                   | `space`                        |                                                                        |
+| Mark resource                                                                   | `space`                        | The title counts all marked rows, including those hidden by a filter.   |
 | Mark range of resources                                                         | `ctrl-space`                   |                                                                        |
 | Clear all marks                                                                 | `ctrl-\`                       |                                                                        |
 | Save resources to file                                                          | `ctrl-s`                       |                                                                        |
@@ -444,8 +444,8 @@ K9s uses aliases to navigate most K8s resources.
 | Toggle fullscreen                                                               | `f`                            | Log/YAML/Details view                                                  |
 | Refresh/reload view                                                             | `ctrl-r`                       |                                                                        |
 | Trigger (CronJob)                                                               | `t`                            | CronJob view                                                           |
-| Cordon/Uncordon node                                                            | `u`                            | Node view                                                              |
-| Drain node                                                                      | `r`                            | Node view                                                              |
+| Cordon/Uncordon nodes                                                           | `c` / `u`                      | Node view. Review selected names with `PgUp` and `PgDn` if needed.      |
+| Drain nodes                                                                     | `r`                            | Node view. Review selected names with `PgUp` and `PgDn` if needed.      |
 | Restart resource                                                                | `r`                            | Deployments/DaemonSets/StatefulSets                                    |
 | Rollback resource                                                               | `ctrl-l`                       | ReplicaSets                                                            |
 | View ReplicaSets                                                                | `z`                            | Deployment view                                                        |

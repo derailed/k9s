@@ -23,6 +23,8 @@ const (
 	// SearchFmt represents a filter view title.
 	SearchFmt = "<[filter:bg:r]/%s[fg:bg:-]> "
 
+	selectionFmt = "[count:bg:b]%s selected[fg:bg:-] "
+
 	// NSTitleFmt represents a namespaced view title.
 	NSTitleFmt = " [fg:bg:b]%s([hilite:bg:b]%s[fg:bg:-])[fg:bg:-][[count:bg:b]%s[fg:bg:-]][fg:bg:-] "
 

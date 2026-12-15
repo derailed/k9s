@@ -711,6 +711,9 @@ func (t *Table) styleTitle() string {
 	} else {
 		title = SkinTitle(fmt.Sprintf(NSTitleFmt, resource, ns, render.AsThousands(rc)), &styles)
 	}
+	if marked := t.marks.Len(); marked > 0 {
+		title += SkinTitle(fmt.Sprintf(selectionFmt, render.AsThousands(int64(marked))), &styles)
+	}
 
 	buff := t.cmdBuff.GetText()
 	if internal.IsLabelSelector(buff) {
