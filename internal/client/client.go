@@ -15,6 +15,7 @@ import (
 	"time"
 
 	"github.com/derailed/k9s/internal/slogs"
+	"github.com/derailed/k9s/internal/stderr"
 	authorizationv1 "k8s.io/api/authorization/v1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/util/cache"
@@ -305,9 +306,14 @@ func (a *APIClient) ValidNamespaceNames() (NamespaceNames, error) {
 
 // CheckConnectivity return true if api server is cool or false otherwise.
 func (a *APIClient) CheckConnectivity() bool {
+	return a.checkConnectivity() == nil
+}
+
+func (a *APIClient) checkConnectivity() (err error) {
 	defer func() {
-		if err := recover(); err != nil {
+		if e := recover(); e != nil {
 			a.setConnOK(false)
+			err = fmt.Errorf("connectivity check failed: %v", e)
 		}
 		if !a.getConnOK() {
 			a.clearCache()
@@ -318,17 +324,17 @@ func (a *APIClient) CheckConnectivity() bool {
 	if err != nil {
 		slog.Error("RestConfig load failed", slogs.Error, err)
 		a.connOK = false
-		return a.connOK
+		return err
 	}
 	cfg.Timeout = a.config.CallTimeout()
 	client, err := kubernetes.NewForConfig(cfg)
 	if err != nil {
 		slog.Error("Unable to connect to api server", slogs.Error, err)
 		a.setConnOK(false)
-		return a.getConnOK()
+		return err
 	}
 
-	if _, err := client.ServerVersion(); err == nil {
+	if _, err = client.ServerVersion(); err == nil {
 		a.setClient(client)
 		if !a.getConnOK() {
 			a.reset()
@@ -338,7 +344,7 @@ func (a *APIClient) CheckConnectivity() bool {
 		a.setConnOK(false)
 	}
 
-	return a.getConnOK()
+	return err
 }
 
 // Config return a kubernetes configuration.
@@ -575,8 +581,9 @@ func (a *APIClient) SwitchContext(name string) error {
 	a.reset()
 	ResetMetrics()
 	a.config = NewConfig(a.config.flags)
-	if !a.CheckConnectivity() {
-		slog.Warn("SwitchContext: connectivity check failed", slogs.Context, name)
+	if err := stderr.Annotate(a.checkConnectivity); err != nil {
+		slog.Warn("SwitchContext: connectivity check failed", slogs.Context, name, slogs.Error, err)
+		return err
 	}
 
 	if _, err := a.DynDial(); err != nil {
