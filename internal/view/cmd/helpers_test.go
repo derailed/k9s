@@ -48,6 +48,17 @@ func Test_toLabels(t *testing.T) {
 			s:  "a=b,=d",
 			ll: map[string]string{"a": "b"},
 		},
+		"blank-value": {
+			s:  "a= ,c=d",
+			ll: map[string]string{"c": "d"},
+		},
+		"blank-key": {
+			s:  "a=b, =d",
+			ll: map[string]string{"a": "b"},
+		},
+		"blank-neq": {
+			s: "a!= ",
+		},
 	}
 
 	for k := range uu {

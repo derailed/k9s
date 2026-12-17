@@ -88,7 +88,7 @@
               "properties": {
                 "newColor": {"type": "string"},
                 "modifyColor": {"type": "string"},
-                "addColor:": {"type": "string"},
+                "addColor": {"type": "string"},
                 "errorColor": {"type": "string"},
                 "highlightColor": {"type": "string"},
                 "killColor": {"type": "string"},
@@ -122,60 +122,57 @@
                   "type": "array",
                   "items": {"type": "string"}
                 }
-              },
-              "table": {
-                "type": "object",
-                "properties": {
-                  "fgColor": {"type": "string"},
-                  "bgColor": {"type": "string"},
-                  "cursorFgColor": {"type": "string"},
-                  "cursorBgColor": {"type": "string"},
-                  "header": {
-                    "type": "object",
-                    "additionalProperties": {
-                      "type": "object",
-                      "properties": {
-                        "fgColor": {"type": "string"},
-                        "bgColor": {"type": "string"}
-                      }
-                    }
+              }
+            },
+            "table": {
+              "type": "object",
+              "properties": {
+                "fgColor": {"type": "string"},
+                "bgColor": {"type": "string"},
+                "cursorFgColor": {"type": "string"},
+                "cursorBgColor": {"type": "string"},
+                "markColor": {"type": "string"},
+                "header": {
+                  "type": "object",
+                  "properties": {
+                    "fgColor": {"type": "string"},
+                    "bgColor": {"type": "string"},
+                    "sorterColor": {"type": "string"},
+                    "selectedSortColumnColor": {"type": "string"}
                   }
                 }
-              },
-              "xray": {
-                "type": "object",
-                "properties": {
-                  "fgColor": {"type": "string"},
-                  "bgColor": {"type": "string"},
-                  "cursorFgColor": {"type": "string"},
-                  "graphicColor": {"type": "string"},
-                  "showIcons": {"type": "boolean"}
-                }
-              },
-              "yaml": {
-                "type": "object",
-                "properties": {
-                  "keyColor": {"type": "string"},
-                  "colonColor": {"type": "string"},
-                  "valueColor": {"type": "string"}
-                }
-              },
-              "logs": {
-                "type": "object",
-                "properties": {
-                  "fgColor": {"type": "string"},
-                  "bgColor": {"type": "string"},
-                  "indicator": {
-                    "type": "object",
-                    "additionalProperties": {
-                      "type": "object",
-                      "properties": {
-                        "fgColor": {"type": "string"},
-                        "bgColor": {"type": "string"},
-                        "toggleOnColor": {"type": "string"},
-                        "toggleOffColor": {"type": "string"}
-                      }
-                    }
+              }
+            },
+            "xray": {
+              "type": "object",
+              "properties": {
+                "fgColor": {"type": "string"},
+                "bgColor": {"type": "string"},
+                "cursorColor": {"type": "string"},
+                "cursorTextColor": {"type": "string"},
+                "graphicColor": {"type": "string"}
+              }
+            },
+            "yaml": {
+              "type": "object",
+              "properties": {
+                "keyColor": {"type": "string"},
+                "colonColor": {"type": "string"},
+                "valueColor": {"type": "string"}
+              }
+            },
+            "logs": {
+              "type": "object",
+              "properties": {
+                "fgColor": {"type": "string"},
+                "bgColor": {"type": "string"},
+                "indicator": {
+                  "type": "object",
+                  "properties": {
+                    "fgColor": {"type": "string"},
+                    "bgColor": {"type": "string"},
+                    "toggleOnColor": {"type": "string"},
+                    "toggleOffColor": {"type": "string"}
                   }
                 }
               }

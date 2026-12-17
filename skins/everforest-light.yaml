@@ -64,7 +64,7 @@ k9s:
       modifyColor: *red
       addColor: *blue
       errorColor: *pink
-      highlightcolor: *yellow
+      highlightColor: *yellow
       killColor: *muted
       completedColor: *muted
     # Border title styles.

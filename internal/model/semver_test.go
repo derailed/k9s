@@ -59,6 +59,16 @@ func TestSemVerIsCurrent(t *testing.T) {
 			latest:  "10.11.12",
 			e:       true,
 		},
+		"newer minor lower patch": {
+			current: "0.12.0",
+			latest:  "0.11.9",
+			e:       true,
+		},
+		"newer major lower minor": {
+			current: "1.0.0",
+			latest:  "0.99.99",
+			e:       true,
+		},
 	}
 
 	for k := range uu {

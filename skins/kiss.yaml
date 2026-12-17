@@ -56,7 +56,7 @@ k9s:
       fgColor: default
       bgColor: default
       cursorFgColor: default
-      cursorBfColor: default
+      cursorBgColor: default
       header:
         fgColor: default
         bgColor: default

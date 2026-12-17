@@ -238,3 +238,29 @@ columns is required`,
 		})
 	}
 }
+
+func TestValidateSkinStatusAddColorType(t *testing.T) {
+	bb := []byte("k9s:\n  frame:\n    status:\n      addColor: 1\n")
+
+	err := json.NewValidator().Validate(json.SkinSchema, bb)
+	require.Error(t, err)
+	assert.Equal(t, "Invalid type. Expected: string, given: integer", err.Error())
+}
+
+func TestValidateSkinViewsTypes(t *testing.T) {
+	uu := map[string]string{
+		"table":  "k9s:\n  views:\n    table:\n      fgColor: 1\n",
+		"header": "k9s:\n  views:\n    table:\n      header:\n        sorterColor: 1\n",
+		"xray":   "k9s:\n  views:\n    xray:\n      cursorColor: 1\n",
+		"yaml":   "k9s:\n  views:\n    yaml:\n      keyColor: 1\n",
+		"logs":   "k9s:\n  views:\n    logs:\n      indicator:\n        toggleOnColor: 1\n",
+	}
+
+	for k, raw := range uu {
+		t.Run(k, func(t *testing.T) {
+			err := json.NewValidator().Validate(json.SkinSchema, []byte(raw))
+			require.Error(t, err)
+			assert.Equal(t, "Invalid type. Expected: string, given: integer", err.Error())
+		})
+	}
+}
