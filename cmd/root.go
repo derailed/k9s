@@ -18,6 +18,7 @@ import (
 	"github.com/derailed/k9s/internal/config"
 	"github.com/derailed/k9s/internal/config/data"
 	"github.com/derailed/k9s/internal/slogs"
+	"github.com/derailed/k9s/internal/stderr"
 	"github.com/derailed/k9s/internal/view"
 	"github.com/lmittmann/tint"
 	"github.com/mattn/go-colorable"
@@ -111,6 +112,12 @@ func run(*cobra.Command, []string) error {
 		Level:      parseLevel(*k9sFlags.LogLevel),
 		TimeFormat: time.RFC3339,
 	})))
+
+	restoreStderr, err := stderr.Install()
+	if err != nil {
+		slog.Warn("Unable to guard stderr", slogs.Error, err)
+	}
+	defer restoreStderr()
 
 	cfg, err := loadConfiguration()
 	if err != nil {
