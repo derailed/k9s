@@ -14,6 +14,7 @@ import (
 	"github.com/derailed/k9s/internal/client"
 	"github.com/derailed/k9s/internal/slogs"
 	v1 "k8s.io/api/core/v1"
+	"k8s.io/apimachinery/pkg/api/meta"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/apis/meta/v1/unstructured"
 	"k8s.io/apimachinery/pkg/labels"
@@ -266,6 +267,8 @@ func (f *Factory) ForResource(ns string, gvr *client.GVR) (informers.GenericInfo
 	if err != nil {
 		return nil, err
 	}
+	f.mx.RLock()
+	defer f.mx.RUnlock()
 	inf := fact.ForResource(gvr.GVR())
 	if inf == nil {
 		slog.Error("No informer found",
@@ -274,12 +277,22 @@ func (f *Factory) ForResource(ns string, gvr *client.GVR) (informers.GenericInfo
 		)
 		return inf, nil
 	}
-
-	f.mx.RLock()
-	defer f.mx.RUnlock()
+	// Errors once the informer is running, which is fine since the transform is already set.
+	_ = inf.Informer().SetTransform(stripManagedFields)
 	fact.Start(f.stopChan)
 
 	return inf, nil
+}
+
+// stripManagedFields drops managedFields before objects hit the informer cache.
+// They are a large chunk of every object and only the YAML view shows them,
+// which fetches them from the api server.
+func stripManagedFields(o any) (any, error) {
+	if m, err := meta.Accessor(o); err == nil {
+		m.SetManagedFields(nil)
+	}
+
+	return o, nil
 }
 
 func (f *Factory) ensureFactory(ns string) (di.DynamicSharedInformerFactory, error) {
