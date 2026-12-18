@@ -31,6 +31,14 @@ func TestDeltas(t *testing.T) {
 		{"15%", "15%", ""},
 		{"20%", "40%", PlusSign},
 		{"5%", "2%", MinusSign},
+		// Humanized CPU/MEM values.
+		{"250m", "500m", PlusSign},
+		{"1", "1.5", PlusSign},
+		{"1", "999m", MinusSign},
+		{"2", "2", ""},
+		{"512Mi", "1.0Gi", PlusSign},
+		{"1.2Gi", "900Mi", MinusSign},
+		{"1", "fred", MinusSign},
 	}
 
 	for _, u := range uu {
