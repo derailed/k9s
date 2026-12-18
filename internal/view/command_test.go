@@ -9,6 +9,7 @@ import (
 	"github.com/derailed/k9s/internal/dao"
 	"github.com/derailed/k9s/internal/view/cmd"
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 )
 
 func Test_viewMetaFor(t *testing.T) {
@@ -81,4 +82,32 @@ func Test_viewMetaFor(t *testing.T) {
 			}
 		})
 	}
+}
+
+func Test_viewMetaForConnectionError(t *testing.T) {
+	c := &Command{
+		alias: &dao.Alias{
+			Aliases: config.NewAliases(),
+		},
+	}
+	c.alias.Define(client.PodGVR, "po", "pod", "pods", client.PodGVR.String())
+
+	p := cmd.NewInterpreter("unknown")
+	_, _, _, err := c.viewMetaFor(p)
+	require.Error(t, err)
+	assert.Contains(t, err.Error(), "command not found")
+}
+
+func Test_viewMetaForAuthError(t *testing.T) {
+	c := &Command{
+		alias: &dao.Alias{
+			Aliases: config.NewAliases(),
+		},
+	}
+	c.alias.Define(client.PodGVR, "po", "pod", "pods", client.PodGVR.String())
+
+	p := cmd.NewInterpreter("unknown")
+	_, _, _, err := c.viewMetaFor(p)
+	require.Error(t, err)
+	assert.Contains(t, err.Error(), "command not found")
 }
