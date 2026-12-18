@@ -29,9 +29,19 @@ var podPalette = []string{
 
 // LogItems represents a collection of log items.
 type LogItems struct {
-	items     []*LogItem
-	podColors podColors
-	mx        sync.RWMutex
+	items       []*LogItem
+	podColors   podColors
+	levelColors *LogLevelColors
+	mx          sync.RWMutex
+}
+
+// SetLevelColors enables tinting rendered lines by severity; nil disables it.
+// Only the display rendering is tinted, never the text used for filtering.
+func (l *LogItems) SetLevelColors(lc *LogLevelColors) {
+	l.mx.Lock()
+	defer l.mx.Unlock()
+
+	l.levelColors = lc
 }
 
 // NewLogItems returns a new instance.
@@ -150,8 +160,8 @@ func (l *LogItems) StrLines(index int, showTime bool) []string {
 // Render returns logs as a collection of strings.
 func (l *LogItems) Render(index int, showTime bool, ll [][]byte) {
 	for i, item := range l.items[index:] {
-		bb := bytes.NewBuffer(make([]byte, 0, item.Size()))
-		item.Render(l.podColorFor(item.ID()), showTime, bb)
+		bb := bytes.NewBuffer(make([]byte, 0, item.Size()+16))
+		item.render(l.podColorFor(item.ID()), showTime, l.levelColors, bb)
 		ll[i] = bb.Bytes()
 	}
 }

@@ -111,6 +111,21 @@ func (l *Log) Init(ctx context.Context) (err error) {
 	return nil
 }
 
+// levelColors returns the severity tints for log lines, or nil when the
+// logger.colorLevels feature is off.
+func (l *Log) levelColors(s *config.Styles) *dao.LogLevelColors {
+	if !l.app.Config.K9s.Logger.ColorLevels {
+		return nil
+	}
+	v := s.Views().Log
+
+	return &dao.LogLevelColors{
+		Error: v.ErrorColor.String(),
+		Warn:  v.WarnColor.String(),
+		Debug: v.DebugColor.String(),
+	}
+}
+
 // InCmdMode checks if prompt is active.
 func (l *Log) InCmdMode() bool {
 	return l.logs.cmdBuff.InCmdMode()
@@ -188,6 +203,7 @@ func (l *Log) StylesChanged(s *config.Styles) {
 	l.SetBackgroundColor(s.Views().Log.BgColor.Color())
 	l.logs.SetTextColor(s.Views().Log.FgColor.Color())
 	l.logs.SetBackgroundColor(s.Views().Log.BgColor.Color())
+	l.model.SetLevelColors(l.levelColors(s))
 }
 
 // GetModel returns the log model.

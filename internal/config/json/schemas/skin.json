@@ -166,6 +166,9 @@
               "properties": {
                 "fgColor": {"type": "string"},
                 "bgColor": {"type": "string"},
+                "errorColor": {"type": "string"},
+                "warnColor": {"type": "string"},
+                "debugColor": {"type": "string"},
                 "indicator": {
                   "type": "object",
                   "properties": {
