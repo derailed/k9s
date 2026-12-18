@@ -114,6 +114,7 @@ plugins:
       - "kubectl cnpg restart $NAME -n $NAMESPACE --context \"$CONTEXT\" 2>&1 | less -R"
   cnpg-status:
     shortCut: s
+    override: true
     description: Status
     scopes:
       - cluster
