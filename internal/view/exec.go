@@ -43,6 +43,9 @@ const (
 
 var editorEnvVars = []string{"K9S_EDITOR", "KUBE_EDITOR", "EDITOR"}
 
+// termStderr is the real terminal stderr, captured before cmd/root.go points os.Stderr at the log.
+var termStderr = os.Stderr
+
 type shellOpts struct {
 	clear, background bool
 	pipes             []string
@@ -585,7 +588,7 @@ func pipe(_ context.Context, opts *shellOpts, statusChan chan<- string, w, e *by
 			}()
 			return nil
 		}
-		cmd.Stdin, cmd.Stdout, cmd.Stderr = os.Stdin, os.Stdout, os.Stderr
+		cmd.Stdin, cmd.Stdout, cmd.Stderr = os.Stdin, os.Stdout, termStderr
 		_, _ = cmd.Stdout.Write([]byte(opts.banner))
 
 		slog.Debug("Exec started")
@@ -610,7 +613,7 @@ func pipe(_ context.Context, opts *shellOpts, statusChan chan<- string, w, e *by
 
 	last := len(cmds) - 1
 	for i := range cmds {
-		cmds[i].Stderr = os.Stderr
+		cmds[i].Stderr = termStderr
 		if i+1 < len(cmds) {
 			r, w := io.Pipe()
 			cmds[i].Stdout, cmds[i+1].Stdin = w, r
