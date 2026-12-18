@@ -476,6 +476,72 @@ func TestRowsSortCapacity(t *testing.T) {
 	}
 }
 
+func TestRowsSortShortRows(t *testing.T) {
+	uu := map[string]struct {
+		rows model1.Rows
+		col  int
+		asc  bool
+		e    model1.Rows
+	}{
+		"short-row-first": {
+			rows: model1.Rows{
+				{ID: "a", Fields: []string{"only-one"}},
+				{ID: "b", Fields: []string{"blee", "duh"}},
+			},
+			col: 1,
+			asc: true,
+			e: model1.Rows{
+				{ID: "a", Fields: []string{"only-one"}},
+				{ID: "b", Fields: []string{"blee", "duh"}},
+			},
+		},
+		"short-row-last": {
+			rows: model1.Rows{
+				{ID: "a", Fields: []string{"blee", "duh"}},
+				{ID: "b", Fields: []string{"only-one"}},
+			},
+			col: 1,
+			asc: true,
+			e: model1.Rows{
+				{ID: "b", Fields: []string{"only-one"}},
+				{ID: "a", Fields: []string{"blee", "duh"}},
+			},
+		},
+		"all-short": {
+			rows: model1.Rows{
+				{ID: "b", Fields: []string{"only-one"}},
+				{ID: "a", Fields: []string{"another"}},
+			},
+			col: 5,
+			asc: true,
+			e: model1.Rows{
+				{ID: "a", Fields: []string{"another"}},
+				{ID: "b", Fields: []string{"only-one"}},
+			},
+		},
+		"empty-fields": {
+			rows: model1.Rows{
+				{ID: "a", Fields: []string{}},
+				{ID: "b", Fields: []string{"value"}},
+			},
+			col: 0,
+			asc: true,
+			e: model1.Rows{
+				{ID: "a", Fields: []string{}},
+				{ID: "b", Fields: []string{"value"}},
+			},
+		},
+	}
+
+	for k := range uu {
+		u := uu[k]
+		t.Run(k, func(t *testing.T) {
+			u.rows.Sort(u.col, u.asc, false, false, false)
+			assert.Equal(t, u.e, u.rows)
+		})
+	}
+}
+
 func TestLess(t *testing.T) {
 	uu := map[string]struct {
 		isNumber   bool
