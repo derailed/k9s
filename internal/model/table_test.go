@@ -9,6 +9,8 @@ import (
 	"fmt"
 	"os"
 	"testing"
+	"testing/synctest"
+	"time"
 
 	"github.com/derailed/k9s/internal"
 	"github.com/derailed/k9s/internal/client"
@@ -44,6 +46,58 @@ func TestTableRefresh(t *testing.T) {
 	assert.Equal(t, 0, l.errs)
 }
 
+func TestTableWatchInitialSync(t *testing.T) {
+	for _, tc := range []struct {
+		name                   string
+		warm, cancel, populate bool
+		wantEmpty, wantData    int
+	}{
+		{name: "delayed", populate: true, wantEmpty: 2, wantData: 1},
+		{name: "already synced", warm: true, wantEmpty: 2},
+		{name: "empty", wantEmpty: 3},
+		{name: "canceled", cancel: true, wantEmpty: 2},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			synctest.Test(t, func(t *testing.T) {
+				synced := make(chan struct{})
+				if tc.warm {
+					close(synced)
+				}
+				f := makeTableFactory()
+				ctx, cancel := context.WithCancel(t.Context())
+				defer cancel()
+				ctx = context.WithValue(ctx, internal.KeyFactory, &f)
+				ctx = context.WithValue(ctx, internal.KeyCacheSynced, (<-chan struct{})(synced))
+				ta := model.NewTable(client.PodGVR)
+				l := &tableListener{}
+				ta.AddListener(l)
+				require.NoError(t, ta.Watch(ctx))
+				time.Sleep(500 * time.Millisecond)
+				synctest.Wait()
+				require.Equal(t, 2, l.empty)
+				if tc.cancel {
+					cancel()
+				}
+				if tc.populate {
+					f.rows = []runtime.Object{mustLoad("p1")}
+				}
+				if !tc.warm {
+					close(synced)
+				}
+				synctest.Wait()
+				assert.Equal(t, tc.wantData, l.count)
+				assert.Equal(t, tc.wantEmpty, l.empty)
+				if tc.populate {
+					// The scheduled refresh is still due at 2.3s, not 2.5s.
+					time.Sleep(1900 * time.Millisecond)
+					synctest.Wait()
+					assert.Equal(t, 2, l.count)
+				}
+			})
+		})
+	}
+}
+
 func TestTableNS(t *testing.T) {
 	ta := model.NewTable(client.PodGVR)
 	ta.SetNamespace("blee")
@@ -73,10 +127,10 @@ func TestTableRmListener(*testing.T) {
 // Helpers...
 
 type tableListener struct {
-	count, errs int
+	count, errs, empty int
 }
 
-func (*tableListener) TableNoData(*model1.TableData) {}
+func (l *tableListener) TableNoData(*model1.TableData) { l.empty++ }
 
 func (l *tableListener) TableDataChanged(*model1.TableData) {
 	l.count++
