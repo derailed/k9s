@@ -15,7 +15,6 @@ import (
 
 	"github.com/derailed/k9s/internal/client"
 	"github.com/derailed/k9s/internal/config"
-	"github.com/stretchr/testify/require"
 	version "k8s.io/apimachinery/pkg/version"
 	"k8s.io/cli-runtime/pkg/genericclioptions"
 	disk "k8s.io/client-go/discovery/cached/disk"
@@ -38,12 +37,9 @@ func EnsureDir(d string) error {
 }
 
 func NewMockConfig(t testing.TB) *config.Config {
-	if _, err := os.Stat("/tmp/test"); err == nil {
-		if e := os.RemoveAll("/tmp/test"); e != nil {
-			require.NoError(t, e)
-		}
-	}
-	config.AppContextsDir = "/tmp/test"
+	// Use a per-test directory so packages running in parallel (go test ./...)
+	// don't remove each other's context files.
+	config.AppContextsDir = t.TempDir()
 	cl, ct := "cl-1", "ct-1-1"
 	flags := genericclioptions.ConfigFlags{
 		ClusterName: &cl,
