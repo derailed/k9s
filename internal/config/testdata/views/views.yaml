@@ -18,6 +18,16 @@ views:
       - NAME
       - IP
 
+  argoproj.io/v1alpha1/applications:
+    columns:
+      - NAME
+      - SYNC STATUS
+
+  argoproj.io/v1alpha1/applicationsets@argocd:
+    columns:
+      - NAME
+      - AGE
+
   bozo:
     columns:
       - DUH

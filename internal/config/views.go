@@ -183,7 +183,7 @@ func (v *CustomView) getVS(gvr, ns string) *ViewSetting {
 	slices.SortFunc(kk, strings.Compare)
 	slices.Reverse(kk)
 	for _, key := range kk {
-		if !strings.HasPrefix(key, gvr) && !strings.HasPrefix(gvr, key) {
+		if key != gvr && !strings.HasPrefix(key, gvr+"@") && !strings.HasPrefix(gvr, key+" ") {
 			continue
 		}
 
