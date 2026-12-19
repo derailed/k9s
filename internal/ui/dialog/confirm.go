@@ -66,8 +66,8 @@ func ShowConfirmAck(app *ui.App, pages *ui.Pages, acceptStr string, override boo
 	pages.ShowPage(confirmKey)
 }
 
-// ShowConfirm pops a confirmation dialog.
-func ShowConfirm(styles *config.Dialog, pages *ui.Pages, title, msg string, ack confirmFunc, cancel cancelFunc) {
+// ShowConfirm pops a confirmation dialog with an optional list of selected items.
+func ShowConfirm(styles *config.Dialog, pages *ui.Pages, title, msg string, ack confirmFunc, cancel cancelFunc, items ...string) {
 	f := tview.NewForm().
 		SetItemPadding(0).
 		SetButtonsAlign(tview.AlignCenter).
@@ -99,7 +99,11 @@ func ShowConfirm(styles *config.Dialog, pages *ui.Pages, title, msg string, ack 
 		dismiss(pages)
 		cancel()
 	})
-	pages.AddPage(dialogKey, modal, false, false)
+	var content tview.Primitive = modal
+	if len(items) > 0 {
+		content = ui.NewSelectionModal(modal, f, msg, items)
+	}
+	pages.AddPage(dialogKey, content, false, false)
 	pages.ShowPage(dialogKey)
 }
 
