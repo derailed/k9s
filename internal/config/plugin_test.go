@@ -244,3 +244,16 @@ func TestPluginLoadSymlink(t *testing.T) {
 
 	assert.Equal(t, ee, p)
 }
+
+func TestShippedShPluginsAvoidBashQuoting(t *testing.T) {
+	p := NewPlugins()
+	require.NoError(t, p.load("../../plugins/helm-default-values.yaml"))
+	require.NotEmpty(t, p.Plugins)
+
+	for name, plugin := range p.Plugins {
+		require.Equal(t, "sh", plugin.Command, name)
+		for _, arg := range plugin.Args {
+			assert.NotContains(t, arg, "$'", name)
+		}
+	}
+}
