@@ -16,7 +16,7 @@ require (
 	github.com/fvbommel/sortorder v1.2.1
 	github.com/go-errors/errors v1.5.1
 	github.com/google/shlex v0.0.0-20191202100458-e7afc7fbc510
-	github.com/itchyny/gojq v0.12.20
+	github.com/itchyny/gojq v0.12.21
 	github.com/karrick/godirwalk v1.17.0
 	github.com/lmittmann/tint v1.2.1
 	github.com/lucasb-eyer/go-colorful v1.4.1
