@@ -394,6 +394,7 @@ K9s uses aliases to navigate most K8s resources.
 | View pods in a given context (New v0.30.0!)                                     | `:`pod @ctx1⏎                 | View all pods in context ctx1. Switches out your current k9s context!  |
 | Filter out a resource view given a filter                                       | `/`filter⏎                    | Regex2 supported ie `fred|blee` to filter resources named fred or blee |
 | Inverse regex filter                                                            | `/`! filter⏎                  | Keep everything that *doesn't* match.                                  |
+| Combine regex filters (AND)                                                     | `/`fred&!Running⏎             | Keep rows matching every `&`-separated term; prefix a term with `!` to negate it |
 | Filter resource view by labels                                                  | `/`-l label-selector⏎         |                                                                        |
 | Fuzzy find a resource given a filter                                            | `/`-f filter⏎                 |                                                                        |
 | Bails out of view/command/filter mode                                           | `<esc>`                       |                                                                        |
