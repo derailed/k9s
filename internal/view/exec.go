@@ -13,6 +13,7 @@ import (
 	"os"
 	"os/exec"
 	"os/signal"
+	goruntime "runtime"
 	"strings"
 	"syscall"
 	"time"
@@ -176,8 +177,10 @@ func edit(a *App, opts *shellOpts) bool {
 	return status
 }
 
-func shellQuote(s string) string {
-	if !strings.ContainsAny(s, " \t\n\"'\\") {
+func shellQuote(goos, s string) string {
+	// Windows paths are full of backslashes, and kubectl runs a KUBE_EDITOR
+	// without spaces as is, so POSIX quoting would break every editor path.
+	if goos == windowsOS || !strings.ContainsAny(s, " \t\n\"'\\") {
 		return s
 	}
 	return `"` + strings.ReplaceAll(strings.ReplaceAll(s, `\`, `\\`), `"`, `\"`) + `"`
@@ -223,7 +226,7 @@ func execute(opts *shellOpts, statusChan chan<- string) error {
 			if bin, err := exec.LookPath(binTokens[0]); err == nil {
 				binTokens[0] = bin
 				for i := range binTokens {
-					binTokens[i] = shellQuote(binTokens[i])
+					binTokens[i] = shellQuote(goruntime.GOOS, binTokens[i])
 				}
 				cmd.Env = append(os.Environ(), fmt.Sprintf("KUBE_EDITOR=%s", strings.Join(binTokens, " ")))
 			}

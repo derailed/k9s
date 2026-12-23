@@ -11,6 +11,7 @@ import (
 
 func TestShellQuote(t *testing.T) {
 	uu := map[string]struct {
+		goos  string
 		input string
 		e     string
 	}{
@@ -38,11 +39,20 @@ func TestShellQuote(t *testing.T) {
 			input: "path\twith\ttabs",
 			e:     "\"path\twith\ttabs\"",
 		},
+		"windows-path": {
+			goos:  "windows",
+			input: `C:\tools\hx.exe`,
+			e:     `C:\tools\hx.exe`,
+		},
 	}
 
 	for k, u := range uu {
 		t.Run(k, func(t *testing.T) {
-			assert.Equal(t, u.e, shellQuote(u.input))
+			goos := u.goos
+			if goos == "" {
+				goos = "linux"
+			}
+			assert.Equal(t, u.e, shellQuote(goos, u.input))
 		})
 	}
 }
