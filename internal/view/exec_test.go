@@ -44,6 +44,11 @@ func TestShellQuote(t *testing.T) {
 			input: `C:\tools\hx.exe`,
 			e:     `C:\tools\hx.exe`,
 		},
+		"windows-path-with-spaces": {
+			goos:  "windows",
+			input: `C:\Program Files\tool\hx.exe`,
+			e:     `"C:\Program Files\tool\hx.exe"`,
+		},
 	}
 
 	for k, u := range uu {

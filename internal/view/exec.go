@@ -178,9 +178,15 @@ func edit(a *App, opts *shellOpts) bool {
 }
 
 func shellQuote(goos, s string) string {
-	// Windows paths are full of backslashes, and kubectl runs a KUBE_EDITOR
-	// without spaces as is, so POSIX quoting would break every editor path.
-	if goos == windowsOS || !strings.ContainsAny(s, " \t\n\"'\\") {
+	// Windows paths are full of backslashes, so only quote a path with
+	// spaces, which cmd /C would otherwise split; backslashes stay as is.
+	if goos == windowsOS {
+		if !strings.ContainsAny(s, " \t") {
+			return s
+		}
+		return `"` + s + `"`
+	}
+	if !strings.ContainsAny(s, " \t\n\"'\\") {
 		return s
 	}
 	return `"` + strings.ReplaceAll(strings.ReplaceAll(s, `\`, `\\`), `"`, `\"`) + `"`
