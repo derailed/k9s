@@ -237,6 +237,29 @@ func lessCapacity(s1, s2 string) (less, equal bool) {
 
 func lessNumber(s1, s2 string) bool {
 	v1, v2 := strings.ReplaceAll(s1, ",", ""), strings.ReplaceAll(s2, ",", "")
+	// Values with units (250m, 1.5, 512Mi, 1.2Gi) don't sort naturally as
+	// text, so compare them as quantities. Plain integers keep the natural
+	// sort, which already orders them numerically.
+	if !isDigits(v1) || !isDigits(v2) {
+		q1, err1 := resource.ParseQuantity(v1)
+		q2, err2 := resource.ParseQuantity(v2)
+		if err1 == nil && err2 == nil {
+			return q1.Cmp(q2) < 0
+		}
+	}
 
 	return sortorder.NaturalLess(v1, v2)
+}
+
+func isDigits(s string) bool {
+	if s == "" {
+		return false
+	}
+	for i := range len(s) {
+		if s[i] < '0' || s[i] > '9' {
+			return false
+		}
+	}
+
+	return true
 }
