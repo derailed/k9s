@@ -564,12 +564,22 @@ func k9sShellPod(node string, cfg *config.ShellPod) *v1.Pod {
 }
 
 func asResource(r config.Limits) v1.ResourceRequirements {
-	return v1.ResourceRequirements{
-		Limits: v1.ResourceList{
-			v1.ResourceCPU:    resource.MustParse(r[v1.ResourceCPU]),
-			v1.ResourceMemory: resource.MustParse(r[v1.ResourceMemory]),
-		},
+	limits := v1.ResourceList{}
+	for _, name := range []v1.ResourceName{v1.ResourceCPU, v1.ResourceMemory} {
+		v, ok := r[name]
+		if !ok {
+			continue
+		}
+		q, err := resource.ParseQuantity(v)
+		if err != nil {
+			slog.Warn("Skipping invalid shell pod resource limit",
+				slogs.ResName, name, slogs.Error, err)
+			continue
+		}
+		limits[name] = q
 	}
+
+	return v1.ResourceRequirements{Limits: limits}
 }
 
 func pipe(_ context.Context, opts *shellOpts, statusChan chan<- string, w, e *bytes.Buffer, cmds ...*exec.Cmd) error {
