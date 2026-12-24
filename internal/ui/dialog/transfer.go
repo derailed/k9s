@@ -76,12 +76,7 @@ func ShowUploads(styles *config.Dialog, pages *ui.Pages, opts *TransferDialogOpt
 	f.AddCheckbox("NoPreserve:", args.NoPreserve, func(_ string, f bool) {
 		args.NoPreserve = f
 	})
-	if len(opts.Containers) > 0 {
-		args.CO = opts.Containers[0]
-	}
-	f.AddInputField("Container:", args.CO, 30, nil, func(v string) {
-		args.CO = v
-	})
+	addContainerField(f, styles, &args, opts.Containers)
 	retries := strconv.Itoa(opts.Retries)
 	f.AddInputField("Retries:", retries, 30, nil, func(v string) {
 		retries = v
@@ -120,6 +115,33 @@ func ShowUploads(styles *config.Dialog, pages *ui.Pages, opts *TransferDialogOpt
 	})
 	pages.AddPage(confirmKey, modal, false, false)
 	pages.ShowPage(confirmKey)
+}
+
+// addContainerField adds the Container form item. When the pod exposes
+// multiple containers, a DropDown is used so the user can pick one instead of
+// typing the container name. Otherwise, it falls back to a free-form input.
+func addContainerField(f *tview.Form, styles *config.Dialog, args *TransferArgs, containers []string) {
+	if len(containers) == 0 {
+		f.AddInputField("Container:", args.CO, 30, nil, func(v string) {
+			args.CO = v
+		})
+		return
+	}
+
+	args.CO = containers[0]
+	f.AddDropDown("Container:", containers, 0, func(_ string, optionIndex int) {
+		if optionIndex >= 0 && optionIndex < len(containers) {
+			args.CO = containers[optionIndex]
+		}
+	})
+	dd, ok := f.GetFormItemByLabel("Container:").(*tview.DropDown)
+	if !ok {
+		return
+	}
+	dd.SetListStyles(
+		styles.FgColor.Color(), styles.BgColor.Color(),
+		styles.ButtonFocusFgColor.Color(), styles.ButtonFocusBgColor.Color(),
+	)
 }
 
 func dismissConfirm(pages *ui.Pages) {
