@@ -20,6 +20,10 @@
         "type": "array",
         "items": { "type": ["string", "number"] }
       },
+      "pipes": {
+        "type": "array",
+        "items": { "type": "string" }
+      },
       "inputs": {
         "type": "array",
         "maxItems": 5,

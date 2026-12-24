@@ -180,6 +180,46 @@ func TestMultiplePluginFilesLoad(t *testing.T) {
 	}
 }
 
+func TestPluginLoadPipes(t *testing.T) {
+	uu := map[string]string{
+		"single": `shortCut: g
+description: blee
+scopes: [po]
+command: kubectl
+args: [get, po]
+pipes: [grep fred, wc -l]
+`,
+		"multi": `blee:
+  shortCut: g
+  description: blee
+  scopes: [po]
+  command: kubectl
+  args: [get, po]
+  pipes: [grep fred, wc -l]
+`,
+		"full": `plugins:
+  blee:
+    shortCut: g
+    description: blee
+    scopes: [po]
+    command: kubectl
+    args: [get, po]
+    pipes: [grep fred, wc -l]
+`,
+	}
+
+	for k, u := range uu {
+		t.Run(k, func(t *testing.T) {
+			path := filepath.Join(t.TempDir(), "blee.yaml")
+			require.NoError(t, os.WriteFile(path, []byte(u), 0600))
+
+			p := NewPlugins()
+			require.NoError(t, p.load(path))
+			assert.Equal(t, []string{"grep fred", "wc -l"}, p.Plugins["blee"].Pipes)
+		})
+	}
+}
+
 func TestPluginLoadSymlink(t *testing.T) {
 	tmp := t.TempDir()
 
