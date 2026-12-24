@@ -5,6 +5,7 @@ package config
 
 import (
 	"os"
+	"os/exec"
 	"path/filepath"
 	"testing"
 
@@ -243,4 +244,14 @@ func TestPluginLoadSymlink(t *testing.T) {
 	}
 
 	assert.Equal(t, ee, p)
+}
+
+func TestCurrentCtxTerminalPluginShell(t *testing.T) {
+	p := NewPlugins()
+	require.NoError(t, p.load("../../plugins/current-ctx-terminal.yaml"))
+
+	plugin, ok := p.Plugins["open-terminal"]
+	require.True(t, ok)
+	_, err := exec.LookPath(plugin.Command)
+	require.NoError(t, err)
 }
