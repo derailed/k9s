@@ -549,6 +549,8 @@ Clipboard behavior can also be controlled via environment variables:
       columnLock: false
       # Toggles log line timestamp info. Default false
       showTime: false
+      # Tints log lines by detected severity (error, warning, debug). Colors come from the skin's logs section. Default false
+      colorLevels: false
       # Sets the internal log channel buffer size. Increase when log lines are dropped under high throughput. Default 50
       logBufferSize: 100
     # Provide shell pod customization when nodeShell feature gate is enabled!
@@ -1486,6 +1488,10 @@ k9s:
     logs:
       fgColor: lightskyblue
       bgColor: black
+      # Severity tints, used when logger.colorLevels is enabled.
+      errorColor: orangered
+      warnColor: orange
+      debugColor: gray
       indicator:
         fgColor: dodgerblue
         bgColor: black

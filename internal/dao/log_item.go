@@ -68,6 +68,13 @@ func (l *LogItem) Size() int {
 
 // Render returns a log line as string.
 func (l *LogItem) Render(paint string, showTime bool, bb *bytes.Buffer) {
+	l.render(paint, showTime, nil, bb)
+}
+
+// render writes the log line, tinting the message by its detected severity
+// when level colors are given. Lines that carry their own ANSI colors are
+// left alone.
+func (l *LogItem) render(paint string, showTime bool, lc *LogLevelColors, bb *bytes.Buffer) {
 	index := bytes.Index(l.Bytes, []byte{' '})
 	if showTime && index > 0 {
 		bb.WriteString("[gray::b]")
@@ -92,9 +99,17 @@ func (l *LogItem) Render(paint string, showTime bool, bb *bytes.Buffer) {
 		bb.WriteString("[-::] ")
 	}
 
+	body := l.Bytes
 	if index > 0 {
-		bb.Write(l.Bytes[index+1:])
-	} else {
-		bb.Write(l.Bytes)
+		body = l.Bytes[index+1:]
 	}
+	if lc != nil && bytes.IndexByte(body, 0x1b) < 0 {
+		if c := lc.colorFor(DetectLogLevel(body)); c != "" {
+			bb.WriteString("[" + c + "::]")
+			bb.Write(body)
+			bb.WriteString("[-::]")
+			return
+		}
+	}
+	bb.Write(body)
 }
