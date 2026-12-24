@@ -64,6 +64,36 @@ func TestTableSelection(t *testing.T) {
 	assert.Equal(t, 1, v.GetSelectedRowIndex())
 }
 
+func TestTableSelectionCount(t *testing.T) {
+	v := ui.NewTable(client.NewGVR("nodes"))
+	v.Init(makeContext())
+	v.SetModel(new(mockModel))
+	v.Refresh()
+	v.SelectFirstRow()
+	title := v.GetTitle()
+	assert.NotContains(t, title, "selected")
+
+	v.ToggleMark()
+	v.Refresh()
+	assert.Contains(t, v.GetTitle(), "1 selected")
+
+	v.SelectRow(2, 0, true)
+	v.SpanMark()
+	v.Refresh()
+	assert.Contains(t, v.GetTitle(), "2 selected")
+
+	// A filter can hide marked rows without removing them from the action.
+	v.CmdBuff().SetText("zorg", "", true)
+	v.Refresh()
+	assert.Equal(t, 2, v.GetRowCount()) // header and one data row
+	assert.Contains(t, v.GetTitle(), "2 selected")
+	assert.Contains(t, v.GetTitle(), "/zorg")
+
+	v.CmdBuff().SetText("", "", true)
+	v.ClearMarks()
+	assert.Equal(t, title, v.GetTitle())
+}
+
 // ----------------------------------------------------------------------------
 // Helpers...
 
