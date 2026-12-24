@@ -103,11 +103,7 @@ func ShowUploads(styles *config.Dialog, pages *ui.Pages, opts *TransferDialogOpt
 	}
 	f.SetFocus(0)
 
-	message := opts.Message
-	if len(opts.Containers) > 1 {
-		message += "\nAvailable Containers:" + strings.Join(opts.Containers, ",")
-	}
-	modal.SetText(message)
+	modal.SetText(opts.Message)
 	modal.SetTextColor(styles.FgColor.Color())
 	modal.SetDoneFunc(func(int, string) {
 		dismissConfirm(pages)
