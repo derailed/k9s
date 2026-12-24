@@ -40,6 +40,7 @@ type Browser struct {
 	accessor      dao.Accessor
 	contextFn     ContextFunc
 	cancelFn      context.CancelFunc
+	cacheSynced   <-chan struct{}
 	mx            sync.RWMutex
 	updating      bool
 	actionsLoaded atomic.Bool
@@ -89,9 +90,11 @@ func (b *Browser) Init(ctx context.Context) error {
 	}
 	ns := client.CleanseNamespace(b.app.Config.ActiveNamespace())
 	if dao.IsK8sMeta(b.meta) && b.app.ConOK() {
-		if _, e := b.app.factory.CanForResource(ns, b.GVR(), client.ListAccess); e != nil {
+		inf, e := b.app.factory.CanForResource(ns, b.GVR(), client.ListAccess)
+		if e != nil {
 			return e
 		}
+		b.cacheSynced = inf.Informer().HasSyncedChecker().Done()
 	}
 	if b.App().IsRunning() {
 		b.app.CmdBuff().Reset()
@@ -253,6 +256,9 @@ func (b *Browser) BufferActive(state bool, _ model.BufferKind) {
 
 func (b *Browser) prepareContext() context.Context {
 	ctx := b.defaultContext()
+	if b.cacheSynced != nil {
+		ctx = context.WithValue(ctx, internal.KeyCacheSynced, b.cacheSynced)
+	}
 
 	b.mx.Lock()
 	if b.cancelFn != nil {
