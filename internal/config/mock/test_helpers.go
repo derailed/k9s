@@ -169,6 +169,9 @@ func (mockConnection) ServerVersion() (*version.Info, error) {
 func (mockConnection) CheckConnectivity() bool {
 	return false
 }
+func (mockConnection) ConnectivityError() error {
+	return nil
+}
 func (m mockConnection) ActiveContext() string {
 	return m.ct
 }
