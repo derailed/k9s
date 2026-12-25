@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/derailed/k9s/internal/client"
+	"github.com/derailed/k9s/internal/config"
 	"github.com/derailed/k9s/internal/dao"
 	"github.com/derailed/k9s/internal/model"
 	"github.com/derailed/k9s/internal/watch"
@@ -96,6 +97,52 @@ func TestLogFilter(t *testing.T) {
 			assert.Equal(t, 2, v.clearCalled)
 			assert.Equal(t, 0, v.errCalled)
 			assert.Len(t, v.data, size)
+		})
+	}
+}
+
+func TestLogFilterBuffer(t *testing.T) {
+	uu := map[string]struct {
+		tail, buffer, count int
+		first               string
+		e                   int
+	}{
+		"beyond-tail": {
+			tail: 2, buffer: 10, count: 6,
+			first: "line-0",
+			e:     6,
+		},
+		"full-buffer": {
+			tail: 2, buffer: 4, count: 6,
+			first: "line-2",
+			e:     4,
+		},
+		"tail-over-buffer": {
+			tail: 5, buffer: 3, count: 6,
+			first: "line-1",
+			e:     5,
+		},
+	}
+
+	for k, u := range uu {
+		t.Run(k, func(t *testing.T) {
+			m := model.NewLog(client.NewGVR("fred"), makeLogOpts(1), 10*time.Millisecond)
+			m.Init(makeFactory())
+			m.Configure(config.Logger{TailCount: int64(u.tail), BufferSize: u.buffer})
+
+			v := newTestView()
+			m.AddListener(v)
+			for i := range u.count {
+				m.Append(dao.NewLogItemFromString(fmt.Sprintf("line-%d", i)))
+				m.Notify()
+			}
+
+			m.Filter("line")
+			assert.Len(t, v.data, u.e)
+
+			m.ClearFilter()
+			assert.Len(t, v.data, u.e)
+			assert.Equal(t, u.first, string(v.data[0]))
 		})
 	}
 }
