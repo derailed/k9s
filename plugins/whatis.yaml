@@ -1,0 +1,44 @@
+plugins:
+  # Lists what's wrong with the selected object or namespace and says why, with the end of the log of pods that crash.
+  # It runs kubectl get and kubectl logs and nothing else, so it changes nothing.
+  # Requires kubectl-whatis: https://github.com/Cole-Godfrey/whatis.nvim#in-kubectl
+  whatis:
+    shortCut: Shift-W
+    confirm: false
+    description: "What's wrong"
+    scopes:
+      - pods
+      - deployments
+      - statefulsets
+      - daemonsets
+      - jobs
+      - cronjobs
+      - services
+      - ingresses
+      - persistentvolumeclaims
+      - horizontalpodautoscalers
+    command: sh
+    background: false
+    args:
+      - -c
+      - >-
+        KUBECONFIG="$KUBECONFIG" CLICOLOR_FORCE=1
+        kubectl whatis wrong $RESOURCE_NAME $NAME
+        -n $NAMESPACE
+        --context $CONTEXT
+        | less -R
+  whatis-namespace:
+    shortCut: Shift-W
+    confirm: false
+    description: "What's wrong"
+    scopes:
+      - namespaces
+    command: sh
+    background: false
+    args:
+      - -c
+      - >-
+        KUBECONFIG="$KUBECONFIG" CLICOLOR_FORCE=1
+        kubectl whatis wrong $([ $NAME = all ] && echo -A || echo --namespace=$NAME)
+        --context $CONTEXT
+        | less -R
