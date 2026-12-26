@@ -53,6 +53,25 @@ func TestCustomView_getVS(t *testing.T) {
 			},
 		},
 
+		"alias+ns-arg": {
+			gvr: "bozo fred",
+			e: &ViewSetting{
+				Columns: []string{"DUH", "BLAH", "BLEE"},
+			},
+		},
+
+		"longer-gvr-sharing-prefix": {
+			gvr: "argoproj.io/v1alpha1/applicationsets",
+		},
+
+		"ns-key-of-longer-gvr": {
+			gvr: "argoproj.io/v1alpha1/applications",
+			ns:  "argocd",
+			e: &ViewSetting{
+				Columns: []string{"NAME", "SYNC STATUS"},
+			},
+		},
+
 		"toast-no-ns": {
 			gvr: client.PodGVR.String(),
 			ns:  "zorg",
