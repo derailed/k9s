@@ -3,6 +3,7 @@ package model
 import (
 	"context"
 	"log/slog"
+	"slices"
 	"time"
 
 	"github.com/derailed/k9s/internal"
@@ -43,6 +44,20 @@ var PulseGVRs = client.GVRs{
 	client.IngGVR,
 	client.NpGVR,
 	client.SaGVR,
+}
+
+// ResolvePulseGVRs returns the pulse resources for the current cluster.
+// The ingress slot shows HTTPRoutes when the API server serves them.
+func ResolvePulseGVRs() client.GVRs {
+	gg := slices.Clone(PulseGVRs)
+	if _, err := dao.MetaAccess.MetaFor(client.HttpRouteGVR); err != nil {
+		return gg
+	}
+	if i := slices.Index(gg, client.IngGVR); i >= 0 {
+		gg[i] = client.HttpRouteGVR
+	}
+
+	return gg
 }
 
 func (g GVRs) First() *client.GVR {
@@ -99,7 +114,7 @@ func (h *PulseHealth) Watch(ctx context.Context, ns string) HealthChan {
 
 func (h *PulseHealth) checkPulse(ctx context.Context, ns string, c HealthChan) error {
 	slog.Debug("Checking pulses...")
-	for _, gvr := range PulseGVRs {
+	for _, gvr := range ResolvePulseGVRs() {
 		check, err := h.check(ctx, ns, gvr)
 		if err != nil {
 			return err
