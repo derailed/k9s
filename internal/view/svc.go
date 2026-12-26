@@ -50,9 +50,11 @@ func NewService(gvr *client.GVR) ResourceViewer {
 // Protocol...
 
 func (s *Service) bindKeys(aa *ui.KeyActions) {
-	aa.Bulk(ui.KeyMap{
-		ui.KeyB: ui.NewKeyAction("Bench Run/Stop", s.toggleBenchCmd, true),
-	})
+	if !s.App().Config.IsReadOnly() {
+		aa.Bulk(ui.KeyMap{
+			ui.KeyB: ui.NewKeyAction("Bench Run/Stop", s.toggleBenchCmd, true),
+		})
+	}
 }
 
 func (s *Service) showPods(a *App, _ ui.Tabular, _ *client.GVR, path string) {
