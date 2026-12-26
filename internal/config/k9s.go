@@ -269,7 +269,7 @@ func (k *K9s) ActivateContext(contextName string) (*data.Context, error) {
 	}
 	k.setActiveConfig(cfg)
 
-	if cfg.Context.Proxy != nil {
+	if cfg.Context != nil && cfg.Context.Proxy != nil {
 		k.ks.SetProxy(func(*http.Request) (*url.URL, error) {
 			slog.Debug("Using proxy address", slogs.Address, cfg.Context.Proxy.Address)
 			return url.Parse(cfg.Context.Proxy.Address)
@@ -291,14 +291,14 @@ func (k *K9s) ActivateContext(contextName string) (*data.Context, error) {
 	}
 
 	k.Validate(k.conn, contextName, ct.Cluster)
+	if k.getActiveConfig().Context == nil {
+		return nil, fmt.Errorf("context activation failed for: %s", contextName)
+	}
 	// If the context specifies a namespace, use it!
 	if ns := ct.Namespace; ns != client.BlankNamespace {
 		k.getActiveConfig().Context.Namespace.Active = ns
 	} else if k.getActiveConfig().Context.Namespace.Active == "" {
 		k.getActiveConfig().Context.Namespace.Active = client.DefaultNamespace
-	}
-	if k.getActiveConfig().Context == nil {
-		return nil, fmt.Errorf("context activation failed for: %s", contextName)
 	}
 
 	return k.getActiveConfig().Context, nil
