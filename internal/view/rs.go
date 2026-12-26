@@ -34,6 +34,12 @@ func NewReplicaSet(gvr *client.GVR) ResourceViewer {
 }
 
 func (r *ReplicaSet) bindKeys(aa *ui.KeyActions) {
+	if !r.App().Config.IsReadOnly() {
+		r.bindDangerousKeys(aa)
+	}
+}
+
+func (r *ReplicaSet) bindDangerousKeys(aa *ui.KeyActions) {
 	aa.Bulk(ui.KeyMap{
 		tcell.KeyCtrlL: ui.NewKeyAction("Rollback", r.rollbackCmd, true),
 	})
