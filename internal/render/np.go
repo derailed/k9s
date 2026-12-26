@@ -5,6 +5,7 @@ package render
 
 import (
 	"fmt"
+	"strconv"
 	"strings"
 
 	"github.com/derailed/k9s/internal/client"
@@ -141,6 +142,9 @@ func portsToStr(pp []netv1.NetworkPolicyPort) string {
 		}
 		if p.Port != nil {
 			port = p.Port.String()
+			if p.EndPort != nil {
+				port += "-" + strconv.Itoa(int(*p.EndPort))
+			}
 		}
 		ports = append(ports, proto+":"+port)
 	}
@@ -183,27 +187,25 @@ func renderBlock(b *netv1.IPBlock) string {
 }
 
 func renderPeer(i netv1.NetworkPolicyPeer) string {
-	var s string
-
+	ss := make([]string, 0, 2)
 	if i.PodSelector != nil {
-		if m := mapToStr(i.PodSelector.MatchLabels); m != "" {
-			s += "po:" + m
-		}
-		if e := expToStr(i.PodSelector.MatchExpressions); e != "" {
-			s += "--" + e
-		}
+		ss = append(ss, "po:"+selToStr(i.PodSelector))
 	}
-
 	if i.NamespaceSelector != nil {
-		if m := mapToStr(i.NamespaceSelector.MatchLabels); m != "" {
-			s += "ns:" + m
-		}
-		if e := expToStr(i.NamespaceSelector.MatchExpressions); e != "" {
-			s += "--" + e
-		}
+		ss = append(ss, "ns:"+selToStr(i.NamespaceSelector))
 	}
 
-	return s
+	// A peer matches when both selectors do.
+	return strings.Join(ss, "&")
+}
+
+// selToStr renders a label selector. An empty selector matches everything.
+func selToStr(s *metav1.LabelSelector) string {
+	if len(s.MatchLabels) == 0 && len(s.MatchExpressions) == 0 {
+		return "*"
+	}
+
+	return join([]string{mapToStr(s.MatchLabels), expToStr(s.MatchExpressions)}, "--")
 }
 
 func expToStr(ee []metav1.LabelSelectorRequirement) string {
