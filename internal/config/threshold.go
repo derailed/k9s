@@ -34,11 +34,25 @@ func NewSeverity() *Severity {
 // Validate checks all thresholds and make sure we're cool. If not use defaults.
 func (s *Severity) Validate() {
 	norm := NewSeverity()
-	if !validateRange(s.Warn) {
+	okWarn, okCritical := validateRange(s.Warn), validateRange(s.Critical)
+	if !okWarn {
 		s.Warn = norm.Warn
 	}
-	if !validateRange(s.Critical) {
+	if !okCritical {
 		s.Critical = norm.Critical
+	}
+	if s.Warn <= s.Critical {
+		return
+	}
+
+	// Warn above critical would make the medium level unreachable.
+	switch {
+	case okWarn && okCritical:
+		*s = *norm
+	case okCritical:
+		s.Warn = max(1, s.Critical*norm.Warn/norm.Critical)
+	default:
+		s.Critical = 100
 	}
 }
 

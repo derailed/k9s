@@ -30,6 +30,30 @@ func TestSeverityValidate(t *testing.T) {
 			d: &config.Severity{Warn: 150},
 			e: config.NewSeverity(),
 		},
+		"critical-only-above-default-warn": {
+			d: &config.Severity{Critical: 80},
+			e: &config.Severity{Warn: 70, Critical: 80},
+		},
+		"critical-only-below-default-warn": {
+			d: &config.Severity{Critical: 50},
+			e: &config.Severity{Warn: 38, Critical: 50},
+		},
+		"critical-only-lowest": {
+			d: &config.Severity{Critical: 1},
+			e: &config.Severity{Warn: 1, Critical: 1},
+		},
+		"warn-only-above-default-critical": {
+			d: &config.Severity{Warn: 95},
+			e: &config.Severity{Warn: 95, Critical: 100},
+		},
+		"inverted": {
+			d: &config.Severity{Warn: 90, Critical: 50},
+			e: config.NewSeverity(),
+		},
+		"equal": {
+			d: &config.Severity{Warn: 80, Critical: 80},
+			e: &config.Severity{Warn: 80, Critical: 80},
+		},
 	}
 
 	for k := range uu {
