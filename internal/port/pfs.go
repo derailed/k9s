@@ -33,9 +33,14 @@ func (aa PFAnns) ToPortSpec(pp ContainerPortSpecs) (ports, localPorts string) {
 	return strings.Join(specs, ","), strings.Join(lps, ",")
 }
 
-func (aa PFAnns) ToTunnels(address string, _ ContainerPortSpecs, available PortChecker) (PortTunnels, error) {
+// ToTunnels converts annotations to tunnels, resolving named ports from the container specs.
+func (aa PFAnns) ToTunnels(address string, pp ContainerPortSpecs, available PortChecker) (PortTunnels, error) {
 	pts := make(PortTunnels, 0, len(aa))
 	for _, a := range aa {
+		// Containers can listen on undeclared ports, so a mismatch is not an error.
+		if a.Match(pp) && a.LocalPort == "" {
+			a.LocalPort = a.containerPortNum
+		}
 		pt, err := a.ToTunnel(address)
 		if err != nil {
 			return pts, err
