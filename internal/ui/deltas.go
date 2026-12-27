@@ -32,7 +32,10 @@ func deltaNumb(o, n string) (string, bool) {
 		return delta, ok
 	}
 
-	j, _ := numerical(n)
+	j, ok := numerical(n)
+	if !ok {
+		return delta, ok
+	}
 	switch {
 	case i < j:
 		delta = PlusSign
@@ -50,7 +53,10 @@ func deltaPerc(o, n string) (string, bool) {
 		return delta, ok
 	}
 
-	j, _ := percentage(n)
+	j, ok := percentage(n)
+	if !ok {
+		return delta, ok
+	}
 	switch {
 	case i < j:
 		delta = PlusSign
@@ -68,7 +74,10 @@ func deltaQty(o, n string) (string, bool) {
 		return delta, false
 	}
 
-	q2, _ := resource.ParseQuantity(n)
+	q2, err := resource.ParseQuantity(n)
+	if err != nil {
+		return delta, false
+	}
 	switch q1.Cmp(q2) {
 	case -1:
 		delta = PlusSign
@@ -85,7 +94,10 @@ func deltaDur(o, n string) (string, bool) {
 		return delta, false
 	}
 
-	d2, _ := time.ParseDuration(n)
+	d2, err := time.ParseDuration(n)
+	if err != nil {
+		return delta, false
+	}
 	switch {
 	case d2-d1 > 0:
 		delta = PlusSign
