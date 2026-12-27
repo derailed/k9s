@@ -1,0 +1,39 @@
+# Inspect the selected RstreamTunnel after editing its target or publication mode.
+# Compare the generation on each condition with the current spec before trusting Ready.
+# https://github.com/rstreamlabs/rstream-operator/blob/main/docs/005-troubleshooting.md
+# Requires kubectl, sh and less. Uses the selected kubeconfig context.
+# K9s impersonation flags do not carry over to kubectl.
+plugins:
+  rstream-tunnel-conditions:
+    shortCut: Shift-I
+    description: Tunnel conditions
+    scopes:
+      - rstreamtunnels
+    command: env
+    background: false
+    confirm: false
+    args:
+      - KUBECONFIG=$KUBECONFIG
+      - sh
+      - -c
+      - 'kubectl "$@" 2>&1 | less -K'
+      - rstream-tunnel-conditions
+      - --context=$CONTEXT
+      - --namespace=$NAMESPACE
+      - get
+      - rstreamtunnels.tunnels.rstream.io
+      - $NAME
+      - -o
+      - |-
+        go-template={{.metadata.namespace}}/{{.metadata.name}}   generation {{.metadata.generation}}
+        Service: {{or .spec.target.service.namespace .metadata.namespace}}/{{.spec.target.service.name}}:{{.spec.target.service.port}}
+        Publish: {{.spec.publish}}
+
+        {{range .status.conditions -}}
+        {{printf "%-14s %-8s %s" .type .status .reason -}}
+        {{if not .observedGeneration}} (generation unknown)
+        {{- else if ne .observedGeneration $.metadata.generation}} (stale)
+        {{- end}}
+        {{else -}}
+        No conditions reported.
+        {{end}}
