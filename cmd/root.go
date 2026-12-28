@@ -112,6 +112,11 @@ func run(*cobra.Command, []string) error {
 		TimeFormat: time.RFC3339,
 	})))
 
+	// Exec credential plugins inherit os.Stderr and would paint over the UI, so log it.
+	termStderr := os.Stderr
+	os.Stderr = logFile
+	defer func() { os.Stderr = termStderr }()
+
 	cfg, err := loadConfiguration()
 	if err != nil {
 		// Only warn if there's an actual context configured
