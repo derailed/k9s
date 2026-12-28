@@ -81,7 +81,7 @@ k9s:
       showIcons: false
     yaml:
       keyColor: *ghost
-      colorColor: *slate
+      colonColor: *slate
       valueColor: *text
     logs:
       fgColor: *ghost

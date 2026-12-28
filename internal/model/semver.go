@@ -54,5 +54,11 @@ func NormalizeVersion(version string) string {
 
 // IsCurrent asserts if at latest release.
 func (v *SemVer) IsCurrent(latest *SemVer) bool {
-	return v.Major >= latest.Major && v.Minor >= latest.Minor && v.Patch >= latest.Patch
+	if v.Major != latest.Major {
+		return v.Major > latest.Major
+	}
+	if v.Minor != latest.Minor {
+		return v.Minor > latest.Minor
+	}
+	return v.Patch >= latest.Patch
 }

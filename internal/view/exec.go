@@ -13,6 +13,7 @@ import (
 	"os"
 	"os/exec"
 	"os/signal"
+	goruntime "runtime"
 	"strings"
 	"syscall"
 	"time"
@@ -42,6 +43,9 @@ const (
 )
 
 var editorEnvVars = []string{"K9S_EDITOR", "KUBE_EDITOR", "EDITOR"}
+
+// termStderr is the real terminal stderr, captured before cmd/root.go points os.Stderr at the log.
+var termStderr = os.Stderr
 
 type shellOpts struct {
 	clear, background bool
@@ -173,7 +177,15 @@ func edit(a *App, opts *shellOpts) bool {
 	return status
 }
 
-func shellQuote(s string) string {
+func shellQuote(goos, s string) string {
+	// Windows paths are full of backslashes, so only quote a path with
+	// spaces, which cmd /C would otherwise split; backslashes stay as is.
+	if goos == windowsOS {
+		if !strings.ContainsAny(s, " \t") {
+			return s
+		}
+		return `"` + s + `"`
+	}
 	if !strings.ContainsAny(s, " \t\n\"'\\") {
 		return s
 	}
@@ -220,7 +232,7 @@ func execute(opts *shellOpts, statusChan chan<- string) error {
 			if bin, err := exec.LookPath(binTokens[0]); err == nil {
 				binTokens[0] = bin
 				for i := range binTokens {
-					binTokens[i] = shellQuote(binTokens[i])
+					binTokens[i] = shellQuote(goruntime.GOOS, binTokens[i])
 				}
 				cmd.Env = append(os.Environ(), fmt.Sprintf("KUBE_EDITOR=%s", strings.Join(binTokens, " ")))
 			}
@@ -585,7 +597,7 @@ func pipe(_ context.Context, opts *shellOpts, statusChan chan<- string, w, e *by
 			}()
 			return nil
 		}
-		cmd.Stdin, cmd.Stdout, cmd.Stderr = os.Stdin, os.Stdout, os.Stderr
+		cmd.Stdin, cmd.Stdout, cmd.Stderr = os.Stdin, os.Stdout, termStderr
 		_, _ = cmd.Stdout.Write([]byte(opts.banner))
 
 		slog.Debug("Exec started")
@@ -610,7 +622,7 @@ func pipe(_ context.Context, opts *shellOpts, statusChan chan<- string, w, e *by
 
 	last := len(cmds) - 1
 	for i := range cmds {
-		cmds[i].Stderr = os.Stderr
+		cmds[i].Stderr = termStderr
 		if i+1 < len(cmds) {
 			r, w := io.Pipe()
 			cmds[i].Stdout, cmds[i+1].Stdin = w, r

@@ -31,22 +31,13 @@ func ToLabels(s string) map[string]string {
 }
 
 func splitKv(s string) (k, v string, ok bool) {
-	switch {
-	case strings.Contains(s, labelFlagNotEq):
-		kv := strings.SplitN(s, labelFlagNotEq, 2)
-		if len(kv) == 2 && kv[0] != "" && kv[1] != "" {
-			return strings.TrimSpace(kv[0]), strings.TrimSpace(kv[1]), true
+	for _, sep := range []string{labelFlagNotEq, labelFlagEqs, labelFlagEq} {
+		if !strings.Contains(s, sep) {
+			continue
 		}
-	case strings.Contains(s, labelFlagEqs):
-		kv := strings.SplitN(s, labelFlagEqs, 2)
-		if len(kv) == 2 && kv[0] != "" && kv[1] != "" {
-			return strings.TrimSpace(kv[0]), strings.TrimSpace(kv[1]), true
-		}
-	case strings.Contains(s, labelFlagEq):
-		kv := strings.SplitN(s, labelFlagEq, 2)
-		if len(kv) == 2 && kv[0] != "" && kv[1] != "" {
-			return strings.TrimSpace(kv[0]), strings.TrimSpace(kv[1]), true
-		}
+		before, after, _ := strings.Cut(s, sep)
+		k, v = strings.TrimSpace(before), strings.TrimSpace(after)
+		return k, v, k != "" && v != ""
 	}
 
 	return "", "", false

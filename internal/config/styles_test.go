@@ -50,6 +50,35 @@ func TestSkinHappy(t *testing.T) {
 	assert.Equal(t, tcell.ColorBlack.TrueColor(), tview.Styles.PrimitiveBackgroundColor)
 }
 
+func TestSkinColors(t *testing.T) {
+	statusHighlight := func(s *config.Styles) config.Color { return s.Frame().Status.HighlightColor }
+	yamlColon := func(s *config.Styles) config.Color { return s.Views().Yaml.ColonColor }
+	cursorBg := func(s *config.Styles) config.Color { return s.Table().CursorBgColor }
+
+	uu := map[string]struct {
+		f   string
+		get func(*config.Styles) config.Color
+		e   config.Color
+	}{
+		"everforest-dark":  {f: "../../skins/everforest-dark.yaml", get: statusHighlight, e: "#dbbc7f"},
+		"everforest-light": {f: "../../skins/everforest-light.yaml", get: statusHighlight, e: "#dfa000"},
+		"rose-pine-moon":   {f: "../../skins/rose-pine-moon.yaml", get: statusHighlight, e: "#f6c177"},
+		"black-and-wtf":    {f: "../../skins/black-and-wtf.yaml", get: yamlColon, e: "slategray"},
+		"in-the-navy":      {f: "../../skins/in-the-navy.yaml", get: yamlColon, e: "blue"},
+		"kiss":             {f: "../../skins/kiss.yaml", get: cursorBg, e: "default"},
+	}
+
+	for k := range uu {
+		u := uu[k]
+		t.Run(k, func(t *testing.T) {
+			s := config.NewStyles()
+			require.NoError(t, s.Load(u.f, false))
+
+			assert.Equal(t, u.e, u.get(s))
+		})
+	}
+}
+
 func TestSkinLoad(t *testing.T) {
 	uu := map[string]struct {
 		f   string
