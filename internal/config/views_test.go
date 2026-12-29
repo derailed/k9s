@@ -185,3 +185,38 @@ func TestViewSettingEquals(t *testing.T) {
 		})
 	}
 }
+
+func TestWorkloadGVRsReload(t *testing.T) {
+	cfg := config.NewCustomView()
+	require.NoError(t, cfg.Load("testdata/views/workloads.yaml"))
+	before, ok := cfg.WorkloadGVRs(config.DefaultWorkloadGVRs)
+	require.True(t, ok)
+	// Returning a snapshot means callers cannot mutate the stored configuration.
+	before[0] = "v1/nodes"
+	after, ok := cfg.WorkloadGVRs(config.DefaultWorkloadGVRs)
+	require.True(t, ok)
+	assert.Equal(t, "apps/v1/deployments", after[0])
+	// Exercise concurrent reads while the watcher resets and loads views.yaml.
+	started, stop, done := make(chan struct{}), make(chan struct{}), make(chan struct{})
+	go func() {
+		defer close(done)
+		close(started)
+		for {
+			select {
+			case <-stop:
+				return
+			default:
+				cfg.WorkloadGVRs(config.DefaultWorkloadGVRs)
+			}
+		}
+	}()
+	<-started
+	defer func() {
+		close(stop)
+		<-done
+	}()
+	for range 30 {
+		cfg.Reset()
+		require.NoError(t, cfg.Load("testdata/views/workloads.yaml"))
+	}
+}

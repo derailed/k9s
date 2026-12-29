@@ -44,17 +44,19 @@ var wkKindColors = []tcell.Color{
 	tcell.ColorAqua,
 }
 
-// ColorerFunc colors a resource row. DEGRADED status takes precedence;
-// otherwise each row is tinted by its KIND to visually separate the different
-// resource types aggregated in the workload view.
+// ColorerFunc colors a resource row. DEGRADED status and lifecycle events
+// take precedence; unchanged rows are tinted by their KIND.
 func (Workload) ColorerFunc() model1.ColorerFunc {
 	return func(ns string, h model1.Header, re *model1.RowEvent) tcell.Color {
-		if idx, ok := h.IndexOf("STATUS", true); ok {
+		if idx, ok := h.IndexOf("STATUS", true); ok && idx < len(re.Row.Fields) {
 			if strings.TrimSpace(re.Row.Fields[idx]) == "DEGRADED" {
 				return model1.PendingColor
 			}
 		}
-		if idx, ok := h.IndexOf("KIND", true); ok {
+		if re.Kind != model1.EventUnchanged || !model1.IsValid(ns, h, re.Row) {
+			return model1.DefaultColorer(ns, h, re)
+		}
+		if idx, ok := h.IndexOf("KIND", true); ok && idx < len(re.Row.Fields) {
 			hsh := fnv.New32a()
 			_, _ = hsh.Write([]byte(re.Row.Fields[idx]))
 			return wkKindColors[hsh.Sum32()%uint32(len(wkKindColors))]

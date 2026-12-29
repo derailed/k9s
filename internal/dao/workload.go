@@ -82,12 +82,13 @@ func (a *Workload) fetch(ctx context.Context, gvr *client.GVR, ns string) (*meta
 	// each and merge their rows so one resource can span several namespaces.
 	// A namespace that fails (typo, no access) is skipped, not fatal.
 	var out *metav1.Table
-	for _, n := range strings.Split(ns, ",") {
-		n = strings.TrimSpace(n)
+	var errs []error
+	for _, n := range workloadNamespaces(gvr, ns) {
 		oo, err := a.Table.List(ctx, n)
 		if err != nil {
 			slog.Warn("Skipping namespace for workload resource",
 				"gvr", gvr.String(), "namespace", n, slogs.Error, err)
+			errs = append(errs, fmt.Errorf("namespace %q: %w", n, err))
 			continue
 		}
 		if len(oo) == 0 {
@@ -104,10 +105,41 @@ func (a *Workload) fetch(ctx context.Context, gvr *client.GVR, ns string) (*meta
 		}
 	}
 	if out == nil {
+		if err := errors.Join(errs...); err != nil {
+			return nil, fmt.Errorf("no table found for gvr %s: %w", gvr, err)
+		}
 		return nil, fmt.Errorf("no table found for gvr: %s", gvr)
 	}
 
 	return out, nil
+}
+
+// workloadNamespaces resolves namespace overrides before issuing REST requests.
+// Cluster-scoped resources must be fetched once without a namespace; "all"
+// subsumes explicit namespaces, and duplicate names must not duplicate rows.
+func workloadNamespaces(gvr *client.GVR, ns string) []string {
+	if namespaced, err := MetaAccess.IsNamespaced(gvr); err == nil && !namespaced {
+		return []string{client.BlankNamespace}
+	}
+
+	parts := strings.Split(ns, ",")
+	namespaces := make([]string, 0, len(parts))
+	seen := make(map[string]struct{}, len(parts))
+	for _, part := range parts {
+		n := strings.TrimSpace(part)
+		if n == "" && len(parts) > 1 {
+			continue
+		}
+		n = client.CleanseNamespace(n)
+		if client.IsClusterWide(n) {
+			return []string{client.BlankNamespace}
+		}
+		if _, ok := seen[n]; !ok {
+			seen[n] = struct{}{}
+			namespaces = append(namespaces, n)
+		}
+	}
+	return namespaces
 }
 
 // workloadGVR pairs a GVR with an optional namespace override. When ns is
@@ -163,6 +195,8 @@ func defaultWorkloadGVRs() []workloadGVR {
 // List fetch workloads.
 func (a *Workload) List(ctx context.Context, ns string) ([]runtime.Object, error) {
 	oo := make([]runtime.Object, 0, 100)
+	var errs []error
+	succeeded := false
 	for _, w := range workloadGVRs(ctx) {
 		gvr := w.gvr
 		fetchNS := ns
@@ -177,8 +211,10 @@ func (a *Workload) List(ctx context.Context, ns string) ([]runtime.Object, error
 			// exist still render.
 			slog.Warn("Skipping unavailable workload resource",
 				"gvr", gvr.String(), slogs.Error, err)
+			errs = append(errs, fmt.Errorf("%s: %w", gvr, err))
 			continue
 		}
+		succeeded = true
 		var (
 			ns string
 			ts metav1.Time
@@ -211,6 +247,11 @@ func (a *Workload) List(ctx context.Context, ns string) ([]runtime.Object, error
 		}
 	}
 
+	// An empty successful table is valid, but losing every fetch must take
+	// the model's error/retry path rather than clearing the displayed rows.
+	if !succeeded && len(errs) > 0 {
+		return nil, fmt.Errorf("all workload resource fetches failed: %w", errors.Join(errs...))
+	}
 	return oo, nil
 }
 

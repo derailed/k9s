@@ -14,6 +14,7 @@ import (
 	"regexp"
 	"slices"
 	"strings"
+	"sync"
 
 	"github.com/derailed/k9s/internal/client"
 	"github.com/derailed/k9s/internal/config/data"
@@ -83,8 +84,9 @@ type CustomView struct {
 	// Workloads maps a named aggregation to a list of GVRs that the workload
 	// view should display. The "default" entry overrides the built-in
 	// workload resource set. When unset, the built-in defaults are used.
-	Workloads map[string][]string `yaml:"workloads,omitempty"`
-	listeners map[string]ViewConfigListener
+	Workloads   map[string][]string `yaml:"workloads,omitempty"`
+	listeners   map[string]ViewConfigListener
+	workloadsMu sync.RWMutex
 }
 
 // NewCustomView returns a views configuration.
@@ -101,9 +103,9 @@ func (v *CustomView) Reset() {
 	for k := range v.Views {
 		delete(v.Views, k)
 	}
-	for k := range v.Workloads {
-		delete(v.Workloads, k)
-	}
+	v.workloadsMu.Lock()
+	clear(v.Workloads)
+	v.workloadsMu.Unlock()
 }
 
 // WorkloadGVRs returns the list of GVRs configured for the given workload
@@ -111,9 +113,11 @@ func (v *CustomView) Reset() {
 // configuration was found. When false, callers should fall back to the
 // built-in defaults to preserve backward compatibility.
 func (v *CustomView) WorkloadGVRs(name string) ([]string, bool) {
-	if v == nil || len(v.Workloads) == 0 {
+	if v == nil {
 		return nil, false
 	}
+	v.workloadsMu.RLock()
+	defer v.workloadsMu.RUnlock()
 	if name == "" {
 		name = DefaultWorkloadGVRs
 	}
@@ -122,7 +126,7 @@ func (v *CustomView) WorkloadGVRs(name string) ([]string, bool) {
 		return nil, false
 	}
 
-	return gvrs, true
+	return slices.Clone(gvrs), true
 }
 
 // Load loads view configurations.
@@ -145,7 +149,9 @@ func (v *CustomView) Load(path string) error {
 		return err
 	}
 	v.Views = in.Views
+	v.workloadsMu.Lock()
 	v.Workloads = in.Workloads
+	v.workloadsMu.Unlock()
 	v.fireConfigChanged()
 
 	return nil
