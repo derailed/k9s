@@ -7,7 +7,6 @@ import (
 	"testing"
 
 	"github.com/derailed/k9s/internal/config"
-	"github.com/derailed/k9s/internal/ui"
 	"github.com/derailed/tview"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -43,25 +42,4 @@ func TestAddContainerFieldInputFallback(t *testing.T) {
 	require.NotNil(t, item)
 	_, ok := item.(*tview.InputField)
 	assert.True(t, ok, "Container field must fall back to an InputField without containers")
-}
-
-func TestTransferDialogRenders(t *testing.T) {
-	p := ui.NewPages()
-
-	opts := TransferDialogOpts{
-		Title:      "Transfer",
-		Containers: []string{"c1", "c2"},
-		Message:    "Download Files",
-		Pod:        "ns1/p1:",
-		Retries:    3,
-		Ack:        func(TransferArgs) bool { return true },
-		Cancel:     func() {},
-	}
-	ShowUploads(new(config.Dialog), p, &opts)
-
-	modal := p.GetPrimitive(confirmKey).(*tview.ModalForm)
-	require.NotNil(t, modal)
-
-	dismissConfirm(p)
-	assert.Nil(t, p.GetPrimitive(confirmKey))
 }

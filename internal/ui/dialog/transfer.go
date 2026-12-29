@@ -114,8 +114,8 @@ func ShowUploads(styles *config.Dialog, pages *ui.Pages, opts *TransferDialogOpt
 }
 
 // addContainerField adds the Container form item. When the pod exposes
-// multiple containers, a DropDown is used so the user can pick one instead of
-// typing the container name. Otherwise, it falls back to a free-form input.
+// containers, a DropDown is used so the user can pick one instead of typing
+// the container name. Otherwise, it falls back to a free-form input.
 func addContainerField(f *tview.Form, styles *config.Dialog, args *TransferArgs, containers []string) {
 	if len(containers) == 0 {
 		f.AddInputField("Container:", args.CO, 30, nil, func(v string) {
@@ -130,10 +130,7 @@ func addContainerField(f *tview.Form, styles *config.Dialog, args *TransferArgs,
 			args.CO = containers[optionIndex]
 		}
 	})
-	dd, ok := f.GetFormItemByLabel("Container:").(*tview.DropDown)
-	if !ok {
-		return
-	}
+	dd := f.GetFormItemByLabel("Container:").(*tview.DropDown)
 	dd.SetListStyles(
 		styles.FgColor.Color(), styles.BgColor.Color(),
 		styles.ButtonFocusFgColor.Color(), styles.ButtonFocusBgColor.Color(),
