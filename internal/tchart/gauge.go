@@ -93,6 +93,10 @@ func (g *Gauge) Draw(sc tcell.Screen) {
 
 	total := len(d1)*3 + len(d2)*3 + 1
 	colors := g.colorForSeries()
+	if len(colors) == 1 {
+		// Gauges need a second color for the fault count.
+		colors = []tcell.Color{colors[0], defaultSeriesColors()[1]}
+	}
 	o := image.Point{X: mid.X, Y: mid.Y - 1}
 	o.X -= total / 2
 	g.drawNum(sc, o, number{ok: true, val: g.state.OK, delta: g.deltaOK, str: d1}, style.Foreground(colors[0]).Dim(false))
