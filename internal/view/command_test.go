@@ -6,9 +6,11 @@ import (
 
 	"github.com/derailed/k9s/internal/client"
 	"github.com/derailed/k9s/internal/config"
+	"github.com/derailed/k9s/internal/config/mock"
 	"github.com/derailed/k9s/internal/dao"
 	"github.com/derailed/k9s/internal/view/cmd"
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 )
 
 func Test_viewMetaFor(t *testing.T) {
@@ -79,6 +81,55 @@ func Test_viewMetaFor(t *testing.T) {
 				assert.Equal(t, u.gvr, gvr)
 				assert.Equal(t, u.p, acmd)
 			}
+		})
+	}
+}
+
+func Test_execActiveView(t *testing.T) {
+	uu := map[string]struct {
+		cmd, e string
+	}{
+		"no-context": {
+			cmd: "v1/pods default",
+			e:   "v1/pods default",
+		},
+		"plain": {
+			cmd: "v1/pods @kind-fred_1 default",
+			e:   "v1/pods default",
+		},
+		"kubeadm": {
+			cmd: "v1/pods @kubernetes-admin@kubernetes default",
+			e:   "v1/pods default",
+		},
+		"eks-arn": {
+			cmd: "v1/pods @arn:aws:eks:us-east-1:111122223333:cluster/fred default",
+			e:   "v1/pods default",
+		},
+		"dots": {
+			cmd: "v1/pods @dev.example.com default",
+			e:   "v1/pods default",
+		},
+		"filter-and-labels": {
+			cmd: "v1/pods @dev.example.com /fred 'app=blee' default",
+			e:   "v1/pods /fred 'app=blee' default",
+		},
+		"last": {
+			cmd: "v1/nodes @dev.example.com",
+			e:   "v1/nodes",
+		},
+	}
+
+	for k := range uu {
+		u := uu[k]
+		t.Run(k, func(t *testing.T) {
+			app := NewApp(mock.NewMockConfig(t))
+			_, err := app.Config.K9s.ActivateContext("ct-1-1")
+			require.NoError(t, err)
+
+			p, v := cmd.NewInterpreter(u.cmd), NewLiveView(app, "fred", nil)
+			require.NoError(t, NewCommand(app).exec(p, client.PodGVR, v, true, false))
+
+			assert.Equal(t, u.e, app.Config.ActiveView())
 		})
 	}
 }

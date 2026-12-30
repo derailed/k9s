@@ -28,7 +28,7 @@ const (
 
 var (
 	customViewers MetaViewers
-	contextRX     = regexp.MustCompile(`\s+@([\w-]+)`)
+	contextRX     = regexp.MustCompile(`\s+@\S+`)
 )
 
 // Command represents a user command.
