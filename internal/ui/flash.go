@@ -73,7 +73,7 @@ func (f *Flash) SetMessage(m model.LevelMessage) {
 			f.Clear()
 			return
 		}
-		f.SetTextColor(flashColor(m.Level))
+		f.SetTextColor(f.flashColor(m.Level))
 		f.SetText(f.flashEmoji(m.Level) + " " + m.Text)
 	}
 
@@ -99,16 +99,15 @@ func (f *Flash) flashEmoji(l model.FlashLevel) string {
 	}
 }
 
-// Helpers...
-
-func flashColor(l model.FlashLevel) tcell.Color {
+func (f *Flash) flashColor(l model.FlashLevel) tcell.Color {
+	styles := f.app.Styles.Frame().Flash
 	//nolint:exhaustive
 	switch l {
 	case model.FlashWarn:
-		return tcell.ColorOrange
+		return styles.WarnColor.Color()
 	case model.FlashErr:
-		return tcell.ColorOrangeRed
+		return styles.ErrorColor.Color()
 	default:
-		return tcell.ColorNavajoWhite
+		return styles.InfoColor.Color()
 	}
 }

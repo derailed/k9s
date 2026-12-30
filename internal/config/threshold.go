@@ -97,7 +97,7 @@ func (t *Threshold) SeverityColor(k string, v int) string {
 	case SeverityHigh:
 		return "red"
 	case SeverityMedium:
-		return "orangered"
+		return colorOrangeRed
 	default:
 		return colorGreen
 	}
