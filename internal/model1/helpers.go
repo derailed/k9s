@@ -96,11 +96,15 @@ func IsValid(_ string, h Header, r Row) bool {
 		return true
 	}
 	idx, ok := h.IndexOf("VALID", true)
-	if !ok || idx >= len(r.Fields) {
+	return !ok || isValidAt(r, idx)
+}
+
+func isValidAt(r Row, idx int) bool {
+	if idx >= len(r.Fields) {
 		return true
 	}
-
-	return strings.TrimSpace(r.Fields[idx]) == "" || strings.ToLower(strings.TrimSpace(r.Fields[idx])) == "true"
+	value := strings.TrimSpace(r.Fields[idx])
+	return value == "" || strings.EqualFold(value, "true")
 }
 
 func sortLabels(m map[string]string) (keys, vals []string) {
