@@ -13,7 +13,11 @@
           "properties": {
             "fgColor": {"type": "string"},
             "bgColor": {"type": "string"},
-            "logoColor": {"type": "string"}
+            "logoColor": {"type": "string"},
+            "logoColorMsg": {"type": "string"},
+            "logoColorInfo": {"type": "string"},
+            "logoColorWarn": {"type": "string"},
+            "logoColorError": {"type": "string"}
           }
         },
         "prompt": {
@@ -21,7 +25,14 @@
           "properties": {
             "fgColor": {"type": "string"},
             "bgColor": {"type": "string"},
-            "suggestColor": {"type": "string"}
+            "suggestColor": {"type": "string"},
+            "border": {
+              "type": "object",
+              "properties": {
+                "command": {"type": "string"},
+                "default": {"type": "string"}
+              }
+            }
           }
         },
         "info": {
@@ -64,13 +75,15 @@
               "type": "object",
               "properties": {
                 "fgColor": {"type": "string"},
-                "bgColor": {"type": "string"}
+                "bgColor": {"type": "string"},
+                "focusColor": {"type": "string"}
               }
             },
             "menu": {
               "type": "object",
               "properties": {
                 "fgColor": {"type": "string"},
+                "fgStyle": {"type": "string"},
                 "keyColor": {"type": "string"},
                 "numKeyColor": {"type": "string"}
               }
@@ -79,6 +92,7 @@
               "type": "object",
               "properties": {
                 "fgColor": {"type": "string"},
+                "bgColor": {"type": "string"},
                 "keyColor": {"type": "string"},
                 "activeColor": {"type": "string"}
               }
@@ -89,6 +103,7 @@
                 "newColor": {"type": "string"},
                 "modifyColor": {"type": "string"},
                 "addColor": {"type": "string"},
+                "pendingColor": {"type": "string"},
                 "errorColor": {"type": "string"},
                 "highlightColor": {"type": "string"},
                 "killColor": {"type": "string"},
@@ -114,6 +129,10 @@
               "type": "object",
               "properties": {
                 "bgColor": {"type": "string"},
+                "dialBgColor": {"type": "string"},
+                "chartBgColor": {"type": "string"},
+                "focusFgColor": {"type": "string"},
+                "focusBgColor": {"type": "string"},
                 "defaultDialColors": {
                   "type": "array",
                   "items": {"type": "string"}
@@ -121,6 +140,13 @@
                 "defaultChartColors": {
                   "type": "array",
                   "items": {"type": "string"}
+                },
+                "resourceColors": {
+                  "type": "object",
+                  "additionalProperties": {
+                    "type": "array",
+                    "items": {"type": "string"}
+                  }
                 }
               }
             },
@@ -159,6 +185,14 @@
                 "keyColor": {"type": "string"},
                 "colonColor": {"type": "string"},
                 "valueColor": {"type": "string"}
+              }
+            },
+            "picker": {
+              "type": "object",
+              "properties": {
+                "mainColor": {"type": "string"},
+                "focusColor": {"type": "string"},
+                "shortcutColor": {"type": "string"}
               }
             },
             "logs": {

@@ -4,6 +4,7 @@
 package json_test
 
 import (
+	"fmt"
 	"os"
 	"path/filepath"
 	"testing"
@@ -263,4 +264,63 @@ func TestValidateSkinViewsTypes(t *testing.T) {
 			assert.Equal(t, "Invalid type. Expected: string, given: integer", err.Error())
 		})
 	}
+}
+
+func TestValidateExistingSkinTypes(t *testing.T) {
+	uu := map[string]string{
+		"body.logoColorMsg":          "k9s: {body: {logoColorMsg: %s}}",
+		"body.logoColorInfo":         "k9s: {body: {logoColorInfo: %s}}",
+		"body.logoColorWarn":         "k9s: {body: {logoColorWarn: %s}}",
+		"body.logoColorError":        "k9s: {body: {logoColorError: %s}}",
+		"prompt.border.command":      "k9s: {prompt: {border: {command: %s}}}",
+		"prompt.border.default":      "k9s: {prompt: {border: {default: %s}}}",
+		"frame.border.focusColor":    "k9s: {frame: {border: {focusColor: %s}}}",
+		"frame.crumbs.bgColor":       "k9s: {frame: {crumbs: {bgColor: %s}}}",
+		"frame.status.pendingColor":  "k9s: {frame: {status: {pendingColor: %s}}}",
+		"views.charts.dialBgColor":   "k9s: {views: {charts: {dialBgColor: %s}}}",
+		"views.charts.chartBgColor":  "k9s: {views: {charts: {chartBgColor: %s}}}",
+		"views.charts.focusFgColor":  "k9s: {views: {charts: {focusFgColor: %s}}}",
+		"views.charts.focusBgColor":  "k9s: {views: {charts: {focusBgColor: %s}}}",
+		"views.picker.mainColor":     "k9s: {views: {picker: {mainColor: %s}}}",
+		"views.picker.focusColor":    "k9s: {views: {picker: {focusColor: %s}}}",
+		"views.picker.shortcutColor": "k9s: {views: {picker: {shortcutColor: %s}}}",
+	}
+	v := json.NewValidator()
+	for k, raw := range uu {
+		t.Run(k, func(t *testing.T) {
+			require.NoError(t, v.Validate(json.SkinSchema, []byte(fmt.Sprintf(raw, "default"))))
+			require.ErrorContains(t, v.Validate(json.SkinSchema, []byte(fmt.Sprintf(raw, "123"))),
+				"Invalid type. Expected: string, given: integer")
+		})
+	}
+	t.Run("frame.menu.fgStyle", func(t *testing.T) {
+		require.NoError(t, v.Validate(json.SkinSchema, []byte("k9s: {frame: {menu: {fgStyle: bold}}}")))
+		require.ErrorContains(t, v.Validate(json.SkinSchema, []byte("k9s: {frame: {menu: {fgStyle: 123}}}")),
+			"Invalid type. Expected: string, given: integer")
+	})
+	t.Run("views.charts.resourceColors", func(t *testing.T) {
+		const raw = "k9s: {views: {charts: {resourceColors: %s}}}"
+		for _, good := range []string{"{}", "{cpu: [default, red], 'v1/pods': []}"} {
+			require.NoError(t, v.Validate(json.SkinSchema, []byte(fmt.Sprintf(raw, good))))
+		}
+		for _, bad := range []string{"red", "{cpu: red}", "{cpu: [red, 123]}"} {
+			require.Error(t, v.Validate(json.SkinSchema, []byte(fmt.Sprintf(raw, bad))), bad)
+		}
+	})
+	for k, raw := range map[string]string{
+		"prompt.border": "k9s: {prompt: {border: red}}",
+		"views.picker":  "k9s: {views: {picker: red}}",
+	} {
+		t.Run(k, func(t *testing.T) {
+			require.ErrorContains(t, v.Validate(json.SkinSchema, []byte(raw)),
+				"Invalid type. Expected: object, given: string")
+		})
+	}
+}
+
+func TestValidateSkinSchemaCompatibility(t *testing.T) {
+	// Keep accepting the two previously documented schema properties and
+	// unknown nested properties; this change only adds known types.
+	bb := []byte("k9s: {frame: {border: {bgColor: default, customColor: red}, crumbs: {keyColor: red}}}")
+	require.NoError(t, json.NewValidator().Validate(json.SkinSchema, bb))
 }
