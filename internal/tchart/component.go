@@ -24,15 +24,11 @@ type Component struct {
 // NewComponent returns a new component.
 func NewComponent(id string) *Component {
 	return &Component{
-		Box:     tview.NewBox(),
-		id:      id,
-		noColor: tcell.ColorDefault,
-		seriesColors: []tcell.Color{
-			tcell.ColorGreen,
-			tcell.ColorOrange,
-			tcell.ColorOrangeRed,
-		},
-		dimmed: tcell.StyleDefault.Background(tview.Styles.PrimitiveBackgroundColor).Foreground(tcell.ColorGray).Dim(true),
+		Box:          tview.NewBox(),
+		id:           id,
+		noColor:      tcell.ColorDefault,
+		seriesColors: defaultSeriesColors(),
+		dimmed:       tcell.StyleDefault.Background(tview.Styles.PrimitiveBackgroundColor).Foreground(tcell.ColorGray).Dim(true),
 	}
 }
 
@@ -117,7 +113,14 @@ func (c *Component) GetSeriesColorNames() []string {
 func (c *Component) colorForSeries() []tcell.Color {
 	c.mx.RLock()
 	defer c.mx.RUnlock()
+	if len(c.seriesColors) == 0 {
+		return defaultSeriesColors()
+	}
 	return c.seriesColors
+}
+
+func defaultSeriesColors() []tcell.Color {
+	return []tcell.Color{tcell.ColorGreen, tcell.ColorOrange, tcell.ColorOrangeRed}
 }
 
 func (c *Component) asRect() image.Rectangle {
