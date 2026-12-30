@@ -248,14 +248,6 @@ func (p *Pulse) PulseChanged(pt model.HealthPoint) {
 		return
 	}
 
-	nn := v.GetSeriesColorNames()
-	if pt.Total == 0 {
-		nn[0] = grayC
-	}
-	if pt.Faults == 0 {
-		nn[1] = grayC
-	}
-
 	v.SetLegend(cases.Title(language.English).String(pt.GVR.R()))
 	if pt.Faults > 0 {
 		v.SetBorderColor(tcell.ColorDarkRed)
