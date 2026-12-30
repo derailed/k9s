@@ -1,0 +1,39 @@
+k9s:
+  body:
+    fgColor: white
+    bgColor: default
+    logoColorMsg: 123
+    logoColorInfo: 123
+    logoColorWarn: 123
+    logoColorError: 123
+  prompt:
+    fgColor: white
+    border:
+      command: 123
+      default: 123
+  frame:
+    border:
+      fgColor: blue
+      focusColor: 123
+    menu:
+      fgStyle: 123
+    crumbs:
+      bgColor: 123
+    status:
+      pendingColor: 123
+  views:
+    charts:
+      bgColor: default
+      dialBgColor: 123
+      chartBgColor: 123
+      focusFgColor: 123
+      focusBgColor: 123
+      defaultDialColors: [blue, red]
+      defaultChartColors: [blue, red]
+      resourceColors:
+        cpu: red
+        memory: [red, 123]
+    picker:
+      mainColor: 123
+      focusColor: 123
+      shortcutColor: 123

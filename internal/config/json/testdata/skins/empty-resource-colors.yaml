@@ -1,0 +1,9 @@
+k9s:
+  body:
+    fgColor: white
+    bgColor: default
+  views:
+    charts:
+      defaultDialColors: [blue, red]
+      defaultChartColors: [blue, red]
+      resourceColors: {}
