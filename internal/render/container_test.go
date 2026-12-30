@@ -72,6 +72,11 @@ func TestContainerCustomColumns(t *testing.T) {
 			eHeader: []string{"NAME", "IMAGE", "STATE", "IDX"},
 			eFields: model1.Fields{"fred", "img", "Running", ""},
 		},
+		"parens": {
+			cols:    []string{"NAME", "PROBES(L:R:S)", "STATE"},
+			eHeader: []string{"NAME", "PROBES(L:R:S)", "STATE", "IDX"},
+			eFields: model1.Fields{"fred", "off:off:off", "Running", ""},
+		},
 		"jsonpath": {
 			cols:    []string{"NAME", "IMG:.Container.image"},
 			eHeader: []string{"NAME", "IMG", "IDX"},
