@@ -3,6 +3,8 @@
 
 package config
 
+import "log/slog"
+
 const (
 	// SeverityLow tracks low severity.
 	SeverityLow SeverityLevel = iota
@@ -34,25 +36,22 @@ func NewSeverity() *Severity {
 // Validate checks all thresholds and make sure we're cool. If not use defaults.
 func (s *Severity) Validate() {
 	norm := NewSeverity()
-	okWarn, okCritical := validateRange(s.Warn), validateRange(s.Critical)
-	if !okWarn {
+	if !validateRange(s.Warn) {
 		s.Warn = norm.Warn
 	}
-	if !okCritical {
+	if !validateRange(s.Critical) {
 		s.Critical = norm.Critical
 	}
-	if s.Warn <= s.Critical {
-		return
-	}
 
-	// Warn above critical would make the medium level unreachable.
-	switch {
-	case okWarn && okCritical:
-		*s = *norm
-	case okCritical:
-		s.Warn = max(1, s.Critical*norm.Warn/norm.Critical)
-	default:
-		s.Critical = 100
+	// The medium level needs a gap between warn and critical.
+	if s.Warn >= s.Critical {
+		warn := max(1, s.Critical*norm.Warn/norm.Critical)
+		slog.Warn("Warn threshold is not below critical, lowering warn",
+			"warn", s.Warn,
+			"critical", s.Critical,
+			"loweredTo", warn,
+		)
+		s.Warn = warn
 	}
 }
 

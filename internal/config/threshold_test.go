@@ -38,21 +38,29 @@ func TestSeverityValidate(t *testing.T) {
 			d: &config.Severity{Critical: 50},
 			e: &config.Severity{Warn: 38, Critical: 50},
 		},
+		"critical-only-at-default-warn": {
+			d: &config.Severity{Critical: 70},
+			e: &config.Severity{Warn: 54, Critical: 70},
+		},
 		"critical-only-lowest": {
 			d: &config.Severity{Critical: 1},
 			e: &config.Severity{Warn: 1, Critical: 1},
 		},
 		"warn-only-above-default-critical": {
 			d: &config.Severity{Warn: 95},
-			e: &config.Severity{Warn: 95, Critical: 100},
+			e: &config.Severity{Warn: 70, Critical: 90},
 		},
 		"inverted": {
 			d: &config.Severity{Warn: 90, Critical: 50},
-			e: config.NewSeverity(),
+			e: &config.Severity{Warn: 38, Critical: 50},
+		},
+		"inverted-by-written-default-warn": {
+			d: &config.Severity{Warn: 70, Critical: 50},
+			e: &config.Severity{Warn: 38, Critical: 50},
 		},
 		"equal": {
 			d: &config.Severity{Warn: 80, Critical: 80},
-			e: &config.Severity{Warn: 80, Critical: 80},
+			e: &config.Severity{Warn: 62, Critical: 80},
 		},
 	}
 
