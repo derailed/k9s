@@ -228,4 +228,10 @@ const (
 
 	// Minimum tracks a minimum value logger key.
 	Minimum = "minimum"
+
+	// Warn tracks a warn threshold logger key.
+	Warn = "warn"
+
+	// Critical tracks a critical threshold logger key.
+	Critical = "critical"
 )

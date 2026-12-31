@@ -3,7 +3,11 @@
 
 package config
 
-import "log/slog"
+import (
+	"log/slog"
+
+	"github.com/derailed/k9s/internal/slogs"
+)
 
 const (
 	// SeverityLow tracks low severity.
@@ -47,9 +51,9 @@ func (s *Severity) Validate() {
 	if s.Warn >= s.Critical {
 		warn := max(1, s.Critical*norm.Warn/norm.Critical)
 		slog.Warn("Warn threshold is not below critical, lowering warn",
-			"warn", s.Warn,
-			"critical", s.Critical,
-			"loweredTo", warn,
+			slogs.Requested, s.Warn,
+			slogs.Critical, s.Critical,
+			slogs.Warn, warn,
 		)
 		s.Warn = warn
 	}
