@@ -5,10 +5,13 @@ package config_test
 
 import (
 	"errors"
+	"os"
+	"path/filepath"
 	"sync"
 	"testing"
 
 	"github.com/derailed/k9s/internal/config"
+	"github.com/derailed/k9s/internal/config/data"
 	"github.com/derailed/k9s/internal/config/mock"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -202,4 +205,27 @@ func TestK9sLogo(t *testing.T) {
 
 	cfg.K9s.UI.Logo = ""
 	assert.Empty(t, cfg.K9s.Logo())
+}
+
+func TestActivateContextNilContextConfig(t *testing.T) {
+	origContextsDir := config.AppContextsDir
+	t.Cleanup(func() { config.AppContextsDir = origContextsDir })
+	config.AppContextsDir = t.TempDir()
+
+	cfgPath := filepath.Join(config.AppContextsDir, data.SanitizeContextSubpath("cl-1", "ct-1-1"), data.MainConfigFile)
+	require.NoError(t, os.MkdirAll(filepath.Dir(cfgPath), data.DefaultDirMod))
+	require.NoError(t, os.WriteFile(cfgPath, []byte("k9s: null\n"), 0o600))
+
+	cl, ct := "cl-1", "ct-1-1"
+	k := config.NewK9s(
+		mock.NewMockConnection(),
+		mock.NewMockKubeSettings(&genericclioptions.ConfigFlags{
+			ClusterName: &cl,
+			Context:     &ct,
+		}),
+	)
+
+	got, err := k.ActivateContext(ct)
+	require.NoError(t, err)
+	require.NotNil(t, got)
 }
