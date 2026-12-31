@@ -88,7 +88,7 @@ func (r ReplicaSet) defaultRow(raw *unstructured.Unstructured, row *model1.Row) 
 		strconv.Itoa(int(rs.Status.ReadyReplicas)),
 		strings.Join(cos, ","),
 		strings.Join(imgs, ","),
-		mapToStr(rs.Labels),
+		asSelector(rs.Spec.Selector),
 		AsStatus(r.diagnose(&rs)),
 		ToAge(rs.GetCreationTimestamp()),
 	}
