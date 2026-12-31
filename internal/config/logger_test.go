@@ -4,6 +4,7 @@
 package config_test
 
 import (
+	"math"
 	"testing"
 
 	"github.com/derailed/k9s/internal/config"
@@ -26,4 +27,12 @@ func TestLoggerValidate(t *testing.T) {
 	assert.Equal(t, int64(100), l.TailCount)
 	assert.Equal(t, 5000, l.BufferSize)
 	assert.Equal(t, 50, l.LogBufferSize)
+}
+
+func TestLoggerValidateCapsLogBufferSize(t *testing.T) {
+	l := config.Logger{LogBufferSize: math.MaxInt}
+	l = l.Validate()
+
+	assert.Equal(t, config.MaxLogThreshold, l.LogBufferSize)
+	assert.NotPanics(t, func() { _ = make(chan string, l.LogBufferSize) })
 }

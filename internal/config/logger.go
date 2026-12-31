@@ -56,6 +56,9 @@ func (l Logger) Validate() Logger {
 	if l.LogBufferSize <= 0 {
 		l.LogBufferSize = DefaultLogBufferSize
 	}
+	if l.LogBufferSize > MaxLogThreshold {
+		l.LogBufferSize = MaxLogThreshold
+	}
 
 	return l
 }
