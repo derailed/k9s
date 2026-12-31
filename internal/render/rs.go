@@ -6,7 +6,6 @@ package render
 import (
 	"fmt"
 	"strconv"
-	"strings"
 
 	"github.com/derailed/k9s/internal/client"
 	"github.com/derailed/k9s/internal/model1"
@@ -70,14 +69,6 @@ func (r ReplicaSet) defaultRow(raw *unstructured.Unstructured, row *model1.Row) 
 		return err
 	}
 
-	var (
-		cc        = rs.Spec.Template.Spec.Containers
-		cos, imgs = make([]string, 0, len(cc)), make([]string, 0, len(cc))
-	)
-	for i := range cc {
-		cos, imgs = append(cos, cc[i].Name), append(imgs, cc[i].Image)
-	}
-
 	row.ID = client.MetaFQN(&rs.ObjectMeta)
 	row.Fields = model1.Fields{
 		rs.Namespace,
@@ -86,8 +77,8 @@ func (r ReplicaSet) defaultRow(raw *unstructured.Unstructured, row *model1.Row) 
 		strconv.Itoa(int(*rs.Spec.Replicas)),
 		strconv.Itoa(int(rs.Status.Replicas)),
 		strconv.Itoa(int(rs.Status.ReadyReplicas)),
-		strings.Join(cos, ","),
-		strings.Join(imgs, ","),
+		podContainerNames(&rs.Spec.Template.Spec, true),
+		podImageNames(&rs.Spec.Template.Spec, true),
 		mapToStr(rs.Labels),
 		AsStatus(r.diagnose(&rs)),
 		ToAge(rs.GetCreationTimestamp()),

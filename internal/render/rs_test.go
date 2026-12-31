@@ -48,3 +48,37 @@ func TestReplicaSetRenderValid(t *testing.T) {
 		})
 	}
 }
+
+func TestReplicaSetRenderContainers(t *testing.T) {
+	uu := map[string]struct {
+		initContainers []any
+		containers     string
+		images         string
+	}{
+		"regular-containers": {
+			containers: "icx-db",
+			images:     "postgres:9.2-alpine",
+		},
+		"init-and-sidecar-containers": {
+			initContainers: []any{
+				map[string]any{"name": "setup", "image": "busybox:1.36"},
+				map[string]any{"name": "proxy", "image": "envoy:1.30", "restartPolicy": "Always"},
+			},
+			containers: "setup,proxy,icx-db",
+			images:     "busybox:1.36,envoy:1.30,postgres:9.2-alpine",
+		},
+	}
+	for k, u := range uu {
+		t.Run(k, func(t *testing.T) {
+			o := load(t, "rs")
+			spec := o.Object["spec"].(map[string]any)["template"].(map[string]any)["spec"].(map[string]any)
+			if u.initContainers != nil {
+				spec["initContainers"] = u.initContainers
+			}
+			r := model1.NewRow(11)
+			require.NoError(t, render.ReplicaSet{}.Render(o, "", &r))
+			assert.Equal(t, u.containers, r.Fields[6])
+			assert.Equal(t, u.images, r.Fields[7])
+		})
+	}
+}
