@@ -1464,6 +1464,14 @@ k9s:
       highlightColor: royalblue
       killColor: slategray
       completedColor: gray
+    # Flash message styles, i.e. the notifications shown at the bottom of the screen.
+    flash:
+      # Default: navajowhite
+      infoColor: steelblue
+      # Default: orange
+      warnColor: darkorange
+      # Default: orangered
+      errorColor: indianred
     # Border title styles.
     title:
       fgColor: aqua

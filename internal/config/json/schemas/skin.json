@@ -95,6 +95,14 @@
                 "completedColor": {"type": "string"}
               }
             },
+            "flash": {
+              "type": "object",
+              "properties": {
+                "infoColor": {"type": "string"},
+                "warnColor": {"type": "string"},
+                "errorColor": {"type": "string"}
+              }
+            },
             "title": {
               "type": "object",
               "properties": {

@@ -46,6 +46,10 @@ k9s:
       highlightColor: aqua
       killColor: mediumpurple
       completedColor: gray
+    flash:
+      infoColor: navajowhite
+      warnColor: orange
+      errorColor: orangered
     title:
       fgColor: aqua
       highlightColor: fuchsia
