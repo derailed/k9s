@@ -346,18 +346,18 @@ Config:            /Users/fernand/.config/k9s/config.yaml
 Logs:              /Users/fernand/.local/state/k9s/k9s.log
 Dumps dir:         /Users/fernand/.local/state/k9s/screen-dumps
 Benchmarks dir:    /Users/fernand/.local/state/k9s/benchmarks
-Skins dir:         /Users/fernand/.local/share/k9s/skins
+Skins dir:         /Users/fernand/.config/k9s/skins
 Contexts dir:      /Users/fernand/.local/share/k9s/clusters
-Custom views file: /Users/fernand/.local/share/k9s/views.yaml
-Plugins file:      /Users/fernand/.local/share/k9s/plugins.yaml
-Hotkeys file:      /Users/fernand/.local/share/k9s/hotkeys.yaml
-Alias file:        /Users/fernand/.local/share/k9s/aliases.yaml
+Custom views file: /Users/fernand/.config/k9s/views.yaml
+Plugins file:      /Users/fernand/.config/k9s/plugins.yaml
+Hotkeys file:      /Users/fernand/.config/k9s/hotkeys.yaml
+Alias file:        /Users/fernand/.config/k9s/aliases.yaml
 ```
 
 ### View K9s logs
 
 ```shell
-tail -f /Users/fernand/.local/data/k9s/k9s.log
+tail -f /Users/fernand/.local/state/k9s/k9s.log
 ```
 
 ### Start K9s in debug mode
@@ -526,7 +526,7 @@ Clipboard behavior can also be controlled via environment variables:
       # Toggles reactive UI. This option provide for watching on disk artifacts changes and update the UI live Defaults to false.
       reactive: false
       # By default all contexts will use the dracula skin unless explicitly overridden in the context config file.
-      skin: dracula # => assumes the file skins/dracula.yaml is present in the  $XDG_DATA_HOME/k9s/skins directory. Can be overridden with K9S_SKIN.
+      skin: dracula # => assumes the file skins/dracula.yaml is present in the  $XDG_CONFIG_HOME/k9s/skins directory. Can be overridden with K9S_SKIN.
       # Replaces the K9s header logo with custom ascii art. Can be overridden per context.
       logo: |
         MY
@@ -651,7 +651,7 @@ In K9s, you can define your very own command aliases (shortnames) to access your
 A K9s alias defines pairs of alias:gvr. A gvr (Group/Version/Resource) represents a fully qualified Kubernetes resource identifier. Here is an example of an alias file:
 
 ```yaml
-#  $XDG_DATA_HOME/k9s/aliases.yaml
+#  $XDG_CONFIG_HOME/k9s/aliases.yaml
 aliases:
   pp: v1/pods
   crb: rbac.authorization.k8s.io/v1/clusterrolebindings
@@ -1083,7 +1083,7 @@ The following defines a plugin for viewing logs on a selected pod using `ctrl-l`
 
 ```yaml
 # Define several plugins in a single file in the K9s root configuration
-# $XDG_DATA_HOME/k9s/plugins.yaml
+# $XDG_CONFIG_HOME/k9s/plugins.yaml
 plugins:
   # Defines a plugin to provide a `ctrl-l` shortcut to tail the logs while in pod view.
   fred:
@@ -1161,7 +1161,7 @@ Initially, the benchmarks will run with the following defaults:
 
 The PortForward view is backed by a new K9s config file namely: `$XDG_DATA_HOME/k9s/clusters/clusterX/contextY/benchmarks.yaml`. Each cluster you connect to will have its own bench config file, containing the name of the K8s context for the cluster. Changes to this file should automatically update the PortForward view to indicate how you want to run your benchmarks.
 
-Benchmarks result reports are stored in `$XDG_STATE_HOME/k9s/clusters/clusterX/contextY`
+Benchmarks result reports are stored in `$XDG_STATE_HOME/k9s/benchmarks/clusterX/contextY`
 
 Here is a sample benchmarks.yaml configuration. Please keep in mind this file will likely change in subsequent releases!
 
@@ -1380,7 +1380,7 @@ k9s:
     # Toggles reactive UI. This option provide for watching on disk artifacts changes and update the UI live  Defaults to false.
     reactive: false
     # By default all contexts will use the dracula skin unless explicitly overridden in the context config file.
-    skin: dracula # => assumes the file skins/dracula.yaml is present in the  $XDG_DATA_HOME/k9s/skins directory
+    skin: dracula # => assumes the file skins/dracula.yaml is present in the  $XDG_CONFIG_HOME/k9s/skins directory
     # Replaces the K9s header logo with custom ascii art. Can be overridden per context.
     logo: |
       MY
@@ -1418,7 +1418,7 @@ k9s:
 ```
 
 ```yaml
-# $XDG_DATA_HOME/k9s/skins/in-the-navy.yaml
+# $XDG_CONFIG_HOME/k9s/skins/in-the-navy.yaml
 # Skin InTheNavy!
 k9s:
   # General K9s styles
