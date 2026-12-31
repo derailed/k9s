@@ -128,6 +128,12 @@ Binaries for Linux, Windows and Mac are available as tarballs in the [release pa
   dnf install k9s
   ```
 
+* On Alpine
+
+  ```shell
+  apk add k9s
+  ```
+
 * Via [Winget](https://github.com/microsoft/winget-cli) for Windows
 
   ```shell
