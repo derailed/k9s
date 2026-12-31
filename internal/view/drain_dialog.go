@@ -71,6 +71,12 @@ func ShowDrain(view ResourceViewer, sels []string, opts dao.DrainOptions, okFn D
 		okFn(view, sels, opts)
 	})
 
+	for i := range f.GetButtonCount() {
+		b := f.GetButton(i)
+		b.SetBackgroundColorActivated(styles.ButtonFocusBgColor.Color())
+		b.SetLabelColorActivated(styles.ButtonFocusFgColor.Color())
+	}
+
 	modal := tview.NewModalForm("<Drain>", f)
 	path := "Drain "
 	if len(sels) == 1 {
