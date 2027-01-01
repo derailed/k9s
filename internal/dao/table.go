@@ -110,14 +110,13 @@ func decodeTable(ctx context.Context, table *metav1.Table, namespaced bool) (run
 	for i := range table.Rows {
 		pool.Add(func(_ context.Context) error {
 			row := &table.Rows[i]
-			if row.Object.Raw == nil || row.Object.Object != nil {
-				return nil
+			if row.Object.Raw != nil && row.Object.Object == nil {
+				converted, err := runtime.Decode(unstructured.UnstructuredJSONScheme, row.Object.Raw)
+				if err != nil {
+					return err
+				}
+				row.Object.Object = converted
 			}
-			converted, err := runtime.Decode(unstructured.UnstructuredJSONScheme, row.Object.Raw)
-			if err != nil {
-				return err
-			}
-			row.Object.Object = converted
 			var m metav1.Object
 			if obj := row.Object.Object; obj != nil {
 				m, _ = meta.Accessor(obj)
