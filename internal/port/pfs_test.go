@@ -82,6 +82,50 @@ func TestPFsToTunnel(t *testing.T) {
 				{Address: "fred", Container: "c2", ContainerPort: "1234", LocalPort: "4321"},
 			},
 		},
+		"named": {
+			exp: "c2::4321:p1",
+			specs: port.ContainerPortSpecs{
+				{Container: "c2", PortName: "p1", PortNum: "1234"},
+			},
+			pts: port.PortTunnels{
+				{Address: "fred", Container: "c2", ContainerPort: "1234", LocalPort: "4321"},
+			},
+		},
+		"named-no-local-port": {
+			exp: "c2::p1",
+			specs: port.ContainerPortSpecs{
+				{Container: "c2", PortName: "p1", PortNum: "1234"},
+			},
+			pts: port.PortTunnels{
+				{Address: "fred", Container: "c2", ContainerPort: "1234", LocalPort: "1234"},
+			},
+		},
+		"named-multi-containers": {
+			exp: "c1::4321:p1,c2::p1",
+			specs: port.ContainerPortSpecs{
+				{Container: "c1", PortName: "p1", PortNum: "1234"},
+				{Container: "c2", PortName: "p1", PortNum: "5678"},
+			},
+			pts: port.PortTunnels{
+				{Address: "fred", Container: "c1", ContainerPort: "1234", LocalPort: "4321"},
+				{Address: "fred", Container: "c2", ContainerPort: "5678", LocalPort: "5678"},
+			},
+		},
+		"undeclared-port": {
+			exp: "c2::4321:9999",
+			specs: port.ContainerPortSpecs{
+				{Container: "c2", PortName: "p1", PortNum: "1234"},
+			},
+			pts: port.PortTunnels{
+				{Address: "fred", Container: "c2", ContainerPort: "9999", LocalPort: "4321"},
+			},
+		},
+		"no-declared-ports": {
+			exp: "c2::4321:1234",
+			pts: port.PortTunnels{
+				{Address: "fred", Container: "c2", ContainerPort: "1234", LocalPort: "4321"},
+			},
+		},
 		"hosed": {
 			exp: "c2::p2",
 			specs: port.ContainerPortSpecs{
