@@ -69,6 +69,30 @@ func TestCustCol_parse(t *testing.T) {
 			},
 		},
 
+		"parens": {
+			s: "PROBES(L:R:S)",
+			e: colDef{
+				name: "PROBES(L:R:S)",
+				idx:  -1,
+				colAttrs: colAttrs{
+					align: tview.AlignLeft,
+				},
+			},
+		},
+
+		"parens-full-wide": {
+			s: "PROBES(L:R:S):.metadata.name|W",
+			e: colDef{
+				name: "PROBES(L:R:S)",
+				idx:  -1,
+				spec: "{.metadata.name}",
+				colAttrs: colAttrs{
+					align: tview.AlignLeft,
+					wide:  true,
+				},
+			},
+		},
+
 		"age": {
 			s: "AGE|TR",
 			e: colDef{
