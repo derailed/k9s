@@ -144,6 +144,18 @@ func TestSwitchNS(t *testing.T) {
 			e:   "pod app=zorg blee @zorg",
 		},
 
+		"fuzzy-ns-prefix": {
+			cmd: "pod -f fred-app fred",
+			ns:  "blee",
+			e:   "pod -f fred-app blee",
+		},
+
+		"mixed-case-ns": {
+			cmd: "pod Fred",
+			ns:  "blee",
+			e:   "pod blee",
+		},
+
 		"full-no-ns": {
 			cmd: "pod app=blee @zorg",
 			ns:  "blee",

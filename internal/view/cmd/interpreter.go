@@ -40,7 +40,14 @@ func (c *Interpreter) ClearNS() {
 // SwitchNS replaces the current namespace with the provided one.
 func (c *Interpreter) SwitchNS(ns string) {
 	if ons, ok := c.NSArg(); ok && ons != client.BlankNamespace {
-		c.Reset(strings.TrimSpace(strings.Replace(c.line, " "+ons, " "+ns, 1)), "")
+		ff := strings.Fields(c.line)
+		for i := len(ff) - 1; i > 0; i-- {
+			if strings.EqualFold(ff[i], ons) {
+				ff[i] = ns
+				break
+			}
+		}
+		c.Reset(strings.Join(strings.Fields(strings.Join(ff, " ")), " "), "")
 		return
 	}
 	if ns != client.BlankNamespace {
