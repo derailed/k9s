@@ -1,6 +1,15 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright Authors of K9s
 
+// Go 1.26 adds the SecP256r1MLKEM768 and SecP384r1MLKEM1024 hybrid post-quantum key
+// exchanges to the default TLS ClientHello. Some private API-server load balancers
+// reject that hello and close the connection, which surfaces as EOF on every request
+// at startup (#4419). Restore the Go 1.24/1.25 key-exchange list; the X25519MLKEM768
+// hybrid post-quantum exchange stays enabled. Users can opt back into the Go 1.26
+// defaults with GODEBUG=tlssecpmlkem=1.
+//
+//go:debug tlssecpmlkem=0
+
 package main
 
 import (
