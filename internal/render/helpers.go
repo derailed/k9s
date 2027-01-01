@@ -241,7 +241,7 @@ func mapToStr(m map[string]string) string {
 
 func toMu(v int64) string {
 	if v == 0 {
-		return NAValue
+		return ZeroValue
 	}
 
 	return strconv.Itoa(int(v))
