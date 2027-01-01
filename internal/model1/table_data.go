@@ -154,7 +154,7 @@ func (t *TableData) Filter(f FilterOpts) *TableData {
 		td.rowEvents = td.fuzzyFilter(f)
 		return td
 	}
-	rr, err := td.rxFilter(f.Filter, internal.IsInverseSelector(f.Filter))
+	rr, err := td.rxFilter(f.Filter)
 	if err == nil {
 		td.rowEvents = rr
 	} else {
@@ -164,17 +164,41 @@ func (t *TableData) Filter(f FilterOpts) *TableData {
 	return td
 }
 
-func (t *TableData) rxFilter(q string, inverse bool) (*RowEvents, error) {
+type rxTerm struct {
+	rx      *regexp.Regexp
+	inverse bool
+}
+
+func (r rxTerm) keep(s string) bool {
+	return r.rx.MatchString(s) != r.inverse
+}
+
+func compileRxTerms(q string) ([]rxTerm, error) {
+	parts := strings.Split(q, "&")
+	terms := make([]rxTerm, 0, len(parts))
+	for _, p := range parts {
+		inverse := internal.IsInverseSelector(p)
+		if inverse {
+			p = p[1:]
+		}
+		rx, err := regexp.Compile(`(?i)(` + p + `)`)
+		if err != nil {
+			return nil, fmt.Errorf("invalid rx filter %q: %w", p, err)
+		}
+		terms = append(terms, rxTerm{rx: rx, inverse: inverse})
+	}
+
+	return terms, nil
+}
+
+func (t *TableData) rxFilter(q string) (*RowEvents, error) {
 	if strings.Contains(q, " ") {
 		return t.rowEvents, nil
 	}
 
-	if inverse {
-		q = q[1:]
-	}
-	rx, err := regexp.Compile(`(?i)(` + q + `)`)
+	terms, err := compileRxTerms(q)
 	if err != nil {
-		return nil, fmt.Errorf("invalid rx filter %q: %w", q, err)
+		return nil, err
 	}
 
 	vidx := t.header.FilterColIndices(t.namespace, true)
@@ -187,10 +211,13 @@ func (t *TableData) rxFilter(q string, inverse bool) (*RowEvents, error) {
 			}
 			ff = append(ff, r)
 		}
-		match := rx.MatchString(strings.Join(ff, spacer))
-		if (inverse && !match) || (!inverse && match) {
-			rr.Add(&re)
+		line := strings.Join(ff, spacer)
+		for _, term := range terms {
+			if !term.keep(line) {
+				return true
+			}
 		}
+		rr.Add(&re)
 
 		return true
 	})

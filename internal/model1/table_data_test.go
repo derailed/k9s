@@ -491,3 +491,74 @@ func TestTableDataSortAge(t *testing.T) {
 		})
 	}
 }
+
+func TestTableDataFilterRx(t *testing.T) {
+	data := NewTableDataWithRows(
+		client.NewGVR("v1/pods"),
+		Header{
+			HeaderColumn{Name: "NAME"},
+			HeaderColumn{Name: "STATUS"},
+		},
+		NewRowEventsWithEvts(
+			RowEvent{Row: Row{ID: "api-1", Fields: Fields{"api-1", "Running"}}},
+			RowEvent{Row: Row{ID: "api-2", Fields: Fields{"api-2", "CrashLoopBackOff"}}},
+			RowEvent{Row: Row{ID: "job-1", Fields: Fields{"job-1", "Completed"}}},
+			RowEvent{Row: Row{ID: "web-1", Fields: Fields{"web-1", "Pending"}}},
+		),
+	)
+
+	uu := map[string]struct {
+		filter string
+		ids    []string
+	}{
+		"regex": {
+			filter: "api",
+			ids:    []string{"api-1", "api-2"},
+		},
+		"or": {
+			filter: "Running|Completed",
+			ids:    []string{"api-1", "job-1"},
+		},
+		"inverse": {
+			filter: "!Running|Completed",
+			ids:    []string{"api-2", "web-1"},
+		},
+		"and": {
+			filter: "api&crash",
+			ids:    []string{"api-2"},
+		},
+		"and-inverse": {
+			filter: "api&!Running",
+			ids:    []string{"api-2"},
+		},
+		"inverse-and-inverse": {
+			filter: "!Running&!Completed",
+			ids:    []string{"api-2", "web-1"},
+		},
+		"and-or": {
+			filter: "!Running&job|web",
+			ids:    []string{"job-1", "web-1"},
+		},
+		"trailing-and": {
+			filter: "api&",
+			ids:    []string{"api-1", "api-2"},
+		},
+		"bad-rx": {
+			filter: "api&(",
+			ids:    []string{"api-1", "api-2", "job-1", "web-1"},
+		},
+	}
+
+	for k := range uu {
+		u := uu[k]
+		t.Run(k, func(t *testing.T) {
+			td := data.Filter(FilterOpts{Filter: u.filter})
+			ids := make([]string, 0, td.RowCount())
+			td.RowsRange(func(_ int, re RowEvent) bool {
+				ids = append(ids, re.Row.ID)
+				return true
+			})
+			assert.Equal(t, u.ids, ids)
+		})
+	}
+}
