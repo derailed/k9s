@@ -54,11 +54,13 @@ func (p *PortForward) bindKeys(aa *ui.KeyActions) {
 	aa.Delete(ui.KeyShiftS)
 	aa.Bulk(ui.KeyMap{
 		tcell.KeyEnter: ui.NewKeyAction("View Benchmarks", p.showBenchCmd, true),
-		ui.KeyB:        ui.NewKeyAction("Benchmark Run/Stop", p.toggleBenchCmd, true),
 		tcell.KeyCtrlD: ui.NewKeyAction("Delete", p.deleteCmd, true),
 		ui.KeyShiftP:   ui.NewKeyAction("Sort Ports", p.GetTable().SortColCmd("PORTS", true), false),
 		ui.KeyShiftU:   ui.NewKeyAction("Sort URL", p.GetTable().SortColCmd("URL", true), false),
 	})
+	if !p.App().Config.IsReadOnly() {
+		aa.Add(ui.KeyB, ui.NewKeyAction("Benchmark Run/Stop", p.toggleBenchCmd, true))
+	}
 }
 
 func (p *PortForward) showBenchCmd(*tcell.EventKey) *tcell.EventKey {
