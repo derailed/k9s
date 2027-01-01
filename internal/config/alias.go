@@ -93,8 +93,15 @@ func (a *Aliases) Resolve(p *cmd.Interpreter) (*client.GVR, bool) {
 		return gvr, true
 	}
 
+	origLine, origCmd := p.GetLine(), p.Cmd()
+	seen := sets.New(origCmd)
 	for gvr.IsAlias() {
 		ap := cmd.NewInterpreter(gvr.String())
+		if seen.Has(ap.Cmd()) {
+			p.Reset(origLine, origCmd)
+			return nil, false
+		}
+		seen.Insert(ap.Cmd())
 		gvr, ok = a.Get(ap.Cmd())
 		if !ok {
 			return gvr, false

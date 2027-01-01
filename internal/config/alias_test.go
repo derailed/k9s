@@ -292,6 +292,39 @@ func TestAliasResolve(t *testing.T) {
 	}
 }
 
+func TestAliasResolveCycle(t *testing.T) {
+	a := config.NewAliases()
+	a.Define(client.NewGVR("self"), "self")
+	a.Define(client.NewGVR("b"), "a")
+	a.Define(client.NewGVR("a"), "b")
+	a.Define(client.NewGVR("x default"), "entry")
+	a.Define(client.NewGVR("y kube-system"), "x")
+	a.Define(client.NewGVR("x"), "y")
+
+	for _, cmdLine := range []string{"self", "a", "entry"} {
+		t.Run(cmdLine, func(t *testing.T) {
+			p := cmd.NewInterpreter(cmdLine)
+			done := make(chan struct{})
+			var (
+				gvr *client.GVR
+				ok  bool
+			)
+			go func() {
+				defer close(done)
+				gvr, ok = a.Resolve(p)
+			}()
+			select {
+			case <-done:
+				assert.False(t, ok)
+				assert.Nil(t, gvr)
+				assert.Equal(t, cmdLine, p.Cmd())
+			case <-time.After(time.Second):
+				t.Fatalf("Resolve(%q) hung on cyclic alias", cmdLine)
+			}
+		})
+	}
+}
+
 // Helpers...
 
 var (
