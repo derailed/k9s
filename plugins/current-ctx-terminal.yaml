@@ -5,7 +5,7 @@ plugins:
     description: Open a terminal in the current context
     scopes:
       - all
-    command: /usr/bin/sh
+    command: sh
     background: false
     args:
       - -c
