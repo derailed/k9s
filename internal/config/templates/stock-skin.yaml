@@ -103,6 +103,9 @@ k9s:
     logs:
       fgColor: lightskyblue
       bgColor: black
+      errorColor: orangered
+      warnColor: orange
+      debugColor: gray
       indicator:
         fgColor: dodgerblue
         bgColor: black

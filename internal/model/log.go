@@ -87,6 +87,11 @@ func (l *Log) IsHead() bool {
 	return l.logOptions.Head
 }
 
+// SetLevelColors tints rendered log lines by detected severity; nil disables it.
+func (l *Log) SetLevelColors(lc *dao.LogLevelColors) {
+	l.lines.SetLevelColors(lc)
+}
+
 // ToggleShowTimestamp toggles to logs timestamps.
 func (l *Log) ToggleShowTimestamp(b bool) {
 	l.logOptions.ShowTimestamp = b

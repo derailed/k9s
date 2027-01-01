@@ -43,6 +43,8 @@ const (
 	colorGreen        = "green"
 	colorLightSkyBlue = "lightskyblue"
 	colorOrange       = "orange"
+	colorOrangeRed    = "orangered"
+	colorGray         = "gray"
 )
 
 // ToShortString returns a short string representation of the text style.
@@ -156,9 +158,12 @@ type (
 
 	// Log tracks Log styles.
 	Log struct {
-		FgColor   Color        `json:"fgColor" yaml:"fgColor"`
-		BgColor   Color        `json:"bgColor" yaml:"bgColor"`
-		Indicator LogIndicator `json:"indicator" yaml:"indicator"`
+		FgColor    Color        `json:"fgColor" yaml:"fgColor"`
+		BgColor    Color        `json:"bgColor" yaml:"bgColor"`
+		ErrorColor Color        `json:"errorColor" yaml:"errorColor"`
+		WarnColor  Color        `json:"warnColor" yaml:"warnColor"`
+		DebugColor Color        `json:"debugColor" yaml:"debugColor"`
+		Indicator  LogIndicator `json:"indicator" yaml:"indicator"`
 	}
 
 	// Picker tracks color when selecting containers
@@ -381,9 +386,12 @@ func newPicker() Picker {
 
 func newLog() Log {
 	return Log{
-		FgColor:   colorLightSkyBlue,
-		BgColor:   colorBlack,
-		Indicator: newLogIndicator(),
+		FgColor:    colorLightSkyBlue,
+		BgColor:    colorBlack,
+		ErrorColor: colorOrangeRed,
+		WarnColor:  colorOrange,
+		DebugColor: colorGray,
+		Indicator:  newLogIndicator(),
 	}
 }
 
@@ -770,6 +778,9 @@ func (p *Picker) Invert() {
 func (l *Log) Invert() {
 	l.FgColor = l.FgColor.InvertColor()
 	l.BgColor = l.BgColor.InvertColor()
+	l.ErrorColor = l.ErrorColor.InvertColor()
+	l.WarnColor = l.WarnColor.InvertColor()
+	l.DebugColor = l.DebugColor.InvertColor()
 	l.Indicator.Invert()
 }
 
