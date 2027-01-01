@@ -54,6 +54,10 @@ type UI struct {
 	// UseFullGVRTitle toggles the display of full GVR (group/version/resource) vs R in views title.
 	UseFullGVRTitle bool `json:"useFullGVRTitle" yaml:"useFullGVRTitle"`
 
+	// HumanizeResources shows CPU and memory with units (250m, 1.5, 512Mi, 1.2Gi)
+	// instead of bare millicores and mebibytes.
+	HumanizeResources bool `json:"humanizeResources" yaml:"humanizeResources"`
+
 	manualHeadless   *bool
 	manualLogoless   *bool
 	manualCrumbsless *bool

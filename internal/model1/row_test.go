@@ -532,3 +532,32 @@ func TestLess(t *testing.T) {
 		})
 	}
 }
+
+func TestLessNumberWithUnits(t *testing.T) {
+	uu := map[string]struct {
+		v1, v2 string
+		e      bool
+	}{
+		"plain":            {"250", "1500", true},
+		"plain-commas":     {"1,500", "250", false},
+		"milli-vs-cores":   {"250m", "1.5", true},
+		"cores-vs-milli":   {"1.5", "250m", false},
+		"milli":            {"4m", "250m", true},
+		"cores":            {"2", "1.5", false},
+		"mi-vs-gi":         {"512Mi", "1.0Gi", true},
+		"gi-vs-mi":         {"1.2Gi", "900Mi", false},
+		"ki-vs-mi":         {"512Ki", "1Mi", true},
+		"zero-vs-unit":     {"0", "4m", true},
+		"na-sorts-last":    {"n/a", "4m", false},
+		"unit-before-na":   {"4m", "n/a", true},
+		"natural-fallback": {"abc", "abd", true},
+	}
+
+	for k := range uu {
+		u := uu[k]
+		t.Run(k, func(t *testing.T) {
+			// Metrics columns sort as numbers.
+			assert.Equal(t, u.e, model1.Less(true, false, false, "id1", "id2", u.v1, u.v2))
+		})
+	}
+}

@@ -5,10 +5,13 @@ package render
 
 import (
 	"context"
+	"fmt"
 	"log/slog"
+	"math"
 	"sort"
 	"strconv"
 	"strings"
+	"sync/atomic"
 	"time"
 
 	"github.com/derailed/k9s/internal/client"
@@ -247,9 +250,21 @@ func toMu(v int64) string {
 	return strconv.Itoa(int(v))
 }
 
+// humanizeResources toggles unit-suffixed CPU and memory values.
+var humanizeResources atomic.Bool
+
+// SetHumanizeResources toggles CPU and memory values with units, e.g. 250m,
+// 1.5, 512Mi or 1.2Gi, instead of bare millicores and mebibytes.
+func SetHumanizeResources(b bool) {
+	humanizeResources.Store(b)
+}
+
 func toMc(v int64) string {
 	if v == 0 {
 		return ZeroValue
+	}
+	if v > 0 && humanizeResources.Load() {
+		return humanCPU(v)
 	}
 	return strconv.Itoa(int(v))
 }
@@ -258,7 +273,53 @@ func toMi(v int64) string {
 	if v == 0 {
 		return ZeroValue
 	}
+	if v > 0 && humanizeResources.Load() {
+		return humanMem(v)
+	}
 	return strconv.Itoa(int(client.ToMB(v)))
+}
+
+// humanCPU renders millicores as "250m" below one core, then as cores with
+// at most two decimals: 1000 -> "1", 1500 -> "1.5", 1234 -> "1.23".
+func humanCPU(milli int64) string {
+	if milli < 1000 {
+		return strconv.FormatInt(milli, 10) + "m"
+	}
+	whole, hundredths := milli/1000, (milli%1000+5)/10
+	if hundredths == 100 {
+		whole, hundredths = whole+1, 0
+	}
+	s := strconv.FormatInt(whole, 10)
+	switch {
+	case hundredths == 0:
+		return s
+	case hundredths%10 == 0:
+		return s + "." + strconv.FormatInt(hundredths/10, 10)
+	default:
+		return fmt.Sprintf("%s.%02d", s, hundredths)
+	}
+}
+
+// humanMem renders bytes in binary units: whole Ki and Mi, one decimal for
+// Gi and Ti. Values that round up to the next unit are promoted, so
+// 1023.6Mi shows as "1.0Gi" rather than "1024Mi".
+func humanMem(bytes int64) string {
+	ki := float64(bytes) / 1024
+	mi := ki / 1024
+	switch {
+	case math.Round(mi) >= 1024:
+		gi := mi / 1024
+		if math.Round(gi*10) >= 10240 {
+			return strconv.FormatFloat(gi/1024, 'f', 1, 64) + "Ti"
+		}
+		return strconv.FormatFloat(gi, 'f', 1, 64) + "Gi"
+	case math.Round(ki) >= 1024:
+		return strconv.FormatFloat(mi, 'f', 0, 64) + "Mi"
+	case bytes >= 1024:
+		return strconv.FormatFloat(ki, 'f', 0, 64) + "Ki"
+	default:
+		return "0Mi"
+	}
 }
 
 func boolPtrToStr(b *bool) string {
