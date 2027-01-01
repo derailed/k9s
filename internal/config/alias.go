@@ -165,6 +165,9 @@ func (a *Aliases) LoadFile(path string) error {
 	}
 
 	for k, v := range a.Alias {
+		if v == nil {
+			continue // an entry with no value (e.g. `pe:`) parses to a nil *GVR; skip it instead of dereferencing it (#4319)
+		}
 		a.Alias[k] = client.NewGVR(v.String())
 	}
 

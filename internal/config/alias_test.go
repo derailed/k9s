@@ -137,6 +137,17 @@ func TestAliasesLoadFileInvalidYAML(t *testing.T) {
 	}
 }
 
+func TestAliasesLoadFileNoValueEntry(t *testing.T) {
+	f := path.Join(t.TempDir(), "aliases.yaml")
+	require.NoError(t, os.WriteFile(f, []byte("aliases:\n  pe:\n  po: pods\n"), 0o600))
+
+	a := testAliases()
+	require.NoError(t, a.LoadFile(f)) // an entry with no value parses to a nil *GVR and must be skipped, not dereferenced (#4319)
+
+	_, ok := a.Get("po")
+	assert.True(t, ok)
+}
+
 func TestAliasesSave(t *testing.T) {
 	require.NoError(t, data.EnsureFullPath("/tmp/test-aliases", data.DefaultDirMod))
 	defer require.NoError(t, os.RemoveAll("/tmp/test-aliases"))
