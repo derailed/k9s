@@ -6,9 +6,11 @@ package render
 import (
 	"fmt"
 	"strconv"
+	"strings"
 
 	"github.com/derailed/k9s/internal/client"
 	"github.com/derailed/k9s/internal/model1"
+	"github.com/derailed/tcell/v2"
 	appsv1 "k8s.io/api/apps/v1"
 	"k8s.io/apimachinery/pkg/apis/meta/v1/unstructured"
 	"k8s.io/apimachinery/pkg/runtime"
@@ -31,6 +33,27 @@ var defaultSTSHeader = model1.Header{
 // StatefulSet renders a K8s StatefulSet to screen.
 type StatefulSet struct {
 	Base
+}
+
+// ColorerFunc colors a resource row.
+// A StatefulSet scaled down to zero replicas is shown in the pending color,
+// matching how Deployments are colored.
+func (StatefulSet) ColorerFunc() model1.ColorerFunc {
+	return func(ns string, h model1.Header, re *model1.RowEvent) tcell.Color {
+		c := model1.DefaultColorer(ns, h, re)
+
+		idx, ok := h.IndexOf(colReady, true)
+		if !ok {
+			return c
+		}
+		ready := strings.TrimSpace(re.Row.Fields[idx])
+		tt := strings.Split(ready, "/")
+		if len(tt) == 2 && tt[1] == "0" {
+			return model1.PendingColor
+		}
+
+		return c
+	}
 }
 
 // Header returns a header row.
