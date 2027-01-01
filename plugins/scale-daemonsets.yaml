@@ -11,6 +11,7 @@ plugins:
 # Author: github.com/kiliandargel
   toggleDaemonSetScale:
     shortCut: Shift-S
+    override: true
     confirm: true
     dangerous: true
     scopes:
