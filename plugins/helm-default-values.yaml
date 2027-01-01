@@ -10,7 +10,7 @@ plugins:
     args:
       - -c
       - >-
-        revision=$(helm history -n $NAMESPACE --kube-context $CONTEXT $COL-NAME | grep deployed | cut -d$'\t' -f1 | tr -d ' \t');
+        revision=$(helm history -n $NAMESPACE --kube-context $CONTEXT $COL-NAME | grep deployed | cut -f1 | tr -d ' \t');
         kubectl
         get secrets
         --context $CONTEXT
