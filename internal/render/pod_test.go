@@ -14,6 +14,7 @@ import (
 	v1 "k8s.io/api/core/v1"
 	res "k8s.io/apimachinery/pkg/api/resource"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
+	"k8s.io/apimachinery/pkg/apis/meta/v1/unstructured"
 	mv1beta1 "k8s.io/metrics/pkg/apis/metrics/v1beta1"
 )
 
@@ -178,6 +179,28 @@ func TestPodRender(t *testing.T) {
 	assert.Equal(t, e, r.Fields[:21])
 	assert.False(t, r.Age.IsZero())
 	assert.Equal(t, pom.Raw.GetCreationTimestamp().Time, r.Age)
+}
+
+func TestPodRenderRefresh(t *testing.T) {
+	po := render.NewPod()
+	pom := render.PodWithMetrics{
+		Raw: load(t, "po"),
+		MX:  makePodMX("nginx", "100m", "50Mi"),
+	}
+	r := model1.NewRow(14)
+	require.NoError(t, po.Render(&pom, "", &r))
+	assert.Equal(t, "Running", r.Fields[5])
+	assert.Equal(t, "100", r.Fields[8])
+
+	pom.MX = makePodMX("nginx", "200m", "50Mi")
+	require.NoError(t, po.Render(&pom, "", &r))
+	assert.Equal(t, "200", r.Fields[8])
+
+	pom.Raw = pom.Raw.DeepCopy()
+	require.NoError(t, unstructured.SetNestedField(pom.Raw.Object, "Pending", "status", "phase"))
+	pom.Raw.SetResourceVersion("1482817")
+	require.NoError(t, po.Render(&pom, "", &r))
+	assert.Equal(t, "Pending", r.Fields[5])
 }
 
 func BenchmarkPodRender(b *testing.B) {

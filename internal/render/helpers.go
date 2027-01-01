@@ -36,14 +36,29 @@ func ExtractImages(spec *v1.PodSpec) []string {
 }
 
 func computeVulScore(ns string, lbls map[string]string, spec *v1.PodSpec) string {
-	if vul.ImgScanner == nil || !vul.ImgScanner.IsInitialized() || vul.ImgScanner.ShouldExcludes(ns, lbls) {
+	if !vulScanned(ns, lbls) {
 		return NAValue
 	}
-	ii := ExtractImages(spec)
-	vul.ImgScanner.Enqueue(context.Background(), ii...)
-	sc := vul.ImgScanner.Score(ii...)
 
-	return sc
+	return vulScore(ExtractImages(spec))
+}
+
+func imagesVulScore(ns string, lbls map[string]string, ii []string) string {
+	if !vulScanned(ns, lbls) {
+		return NAValue
+	}
+
+	return vulScore(ii)
+}
+
+func vulScanned(ns string, lbls map[string]string) bool {
+	return vul.ImgScanner != nil && vul.ImgScanner.IsInitialized() && !vul.ImgScanner.ShouldExcludes(ns, lbls)
+}
+
+func vulScore(ii []string) string {
+	vul.ImgScanner.Enqueue(context.Background(), ii...)
+
+	return vul.ImgScanner.Score(ii...)
 }
 
 func runesToNum(rr []rune) int64 {
