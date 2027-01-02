@@ -60,20 +60,23 @@ func (n *Namespace) merge(old *Namespace) {
 
 // Validate validates a namespace is setup correctly.
 func (n *Namespace) Validate(conn client.Connection) {
-	n.mx.RLock()
-	defer n.mx.RUnlock()
+	n.mx.Lock()
+	defer n.mx.Unlock()
 
 	if conn == nil || !conn.IsValidNamespace(n.Active) {
 		return
 	}
-	for _, ns := range n.Favorites {
-		if !conn.IsValidNamespace(ns) {
+	if !n.LockFavorites {
+		n.Favorites = slices.DeleteFunc(n.Favorites, func(ns string) bool {
+			if conn.IsValidNamespace(ns) {
+				return false
+			}
 			slog.Debug("Invalid favorite found",
 				slogs.Namespace, ns,
 				slogs.AllNS, n.isAllNamespaces(),
 			)
-			n.rmFavNS(ns)
-		}
+			return true
+		})
 	}
 
 	n.trimFavNs()
@@ -117,25 +120,6 @@ func (n *Namespace) addFavNS(ns string) {
 		}
 	}
 	n.Favorites = nfv
-}
-
-func (n *Namespace) rmFavNS(ns string) {
-	if n.LockFavorites {
-		return
-	}
-
-	victim := -1
-	for i, f := range n.Favorites {
-		if f == ns {
-			victim = i
-			break
-		}
-	}
-	if victim < 0 {
-		return
-	}
-
-	n.Favorites = append(n.Favorites[:victim], n.Favorites[victim+1:]...)
 }
 
 func (n *Namespace) trimFavNs() {
