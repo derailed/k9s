@@ -4,8 +4,11 @@
 package data_test
 
 import (
+	"slices"
+	"sync"
 	"testing"
 
+	"github.com/derailed/k9s/internal/client"
 	"github.com/derailed/k9s/internal/config/data"
 	"github.com/derailed/k9s/internal/config/mock"
 	"github.com/stretchr/testify/assert"
@@ -74,4 +77,51 @@ func TestNSValidateRmFavs(t *testing.T) {
 	ns.Validate(mock.NewMockConnection())
 
 	assert.Equal(t, []string{"default", "fred"}, ns.Favorites)
+}
+
+type filterConn struct {
+	client.Connection
+	valid []string
+}
+
+func (c filterConn) IsValidNamespace(ns string) bool {
+	return slices.Contains(c.valid, ns)
+}
+
+func TestNSValidateRemovesConsecutiveInvalidFavorites(t *testing.T) {
+	ns := data.NewNamespace()
+	ns.Favorites = []string{"default", "dead-1", "dead-2", "alive", "dead-3", "dead-4"}
+	conn := filterConn{
+		Connection: mock.NewMockConnection(),
+		valid:      []string{"default", "alive"},
+	}
+
+	ns.Validate(conn)
+	assert.Equal(t, []string{"default", "alive"}, ns.Favorites)
+
+	locked := data.NewNamespace()
+	locked.LockFavorites = true
+	locked.Favorites = []string{"default", "dead-1", "dead-2", "alive"}
+	locked.Validate(conn)
+	assert.Equal(t, []string{"default", "dead-1", "dead-2", "alive"}, locked.Favorites)
+}
+
+func TestNSValidateConcurrentRace(t *testing.T) {
+	ns := data.NewNamespace()
+	ns.Favorites = []string{"default", "dead-1", "dead-2", "alive"}
+	conn := filterConn{
+		Connection: mock.NewMockConnection(),
+		valid:      []string{"default", "alive"},
+	}
+
+	var wg sync.WaitGroup
+	for range 4 {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			ns.Validate(conn)
+		}()
+	}
+	wg.Wait()
+	assert.Equal(t, []string{"default", "alive"}, ns.Favorites)
 }
