@@ -3,6 +3,12 @@
 
 package config
 
+import (
+	"log/slog"
+
+	"github.com/derailed/k9s/internal/slogs"
+)
+
 const (
 	// SeverityLow tracks low severity.
 	SeverityLow SeverityLevel = iota
@@ -39,6 +45,17 @@ func (s *Severity) Validate() {
 	}
 	if !validateRange(s.Critical) {
 		s.Critical = norm.Critical
+	}
+
+	// The medium level needs a gap between warn and critical.
+	if s.Warn >= s.Critical {
+		warn := max(1, s.Critical*norm.Warn/norm.Critical)
+		slog.Warn("Warn threshold is not below critical, lowering warn",
+			slogs.Requested, s.Warn,
+			slogs.Critical, s.Critical,
+			slogs.Warn, warn,
+		)
+		s.Warn = warn
 	}
 }
 
