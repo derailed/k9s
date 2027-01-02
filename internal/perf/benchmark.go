@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"io"
 	"log/slog"
+	"maps"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -58,7 +59,7 @@ func (b *Benchmark) init(base, version string) error {
 	if b.config.Auth.User != "" || b.config.Auth.Password != "" {
 		req.SetBasicAuth(b.config.Auth.User, b.config.Auth.Password)
 	}
-	req.Header = b.config.HTTP.Headers
+	maps.Copy(req.Header, b.config.HTTP.Headers)
 	slog.Debug("Benchmarking Request", slogs.URL, req.URL.String())
 
 	ua := req.UserAgent()
@@ -68,9 +69,6 @@ func (b *Benchmark) init(base, version string) error {
 		ua += " " + k9sUA
 	}
 	ua += version
-	if req.Header == nil {
-		req.Header = make(http.Header)
-	}
 	req.Header.Set("User-Agent", ua)
 
 	slog.Debug(fmt.Sprintf("Using bench config N:%d--C:%d", b.config.N, b.config.C))
