@@ -111,6 +111,7 @@ func (l *Log) Configure(opts config.Logger) {
 	l.logOptions.Lines = opts.TailCount
 	l.logOptions.SinceSeconds = opts.SinceSeconds
 	l.logOptions.LogBufferSize = opts.LogBufferSize
+	l.logOptions.MaxLines = opts.BufferSize
 }
 
 // GetPath returns resource path.
@@ -250,7 +251,8 @@ func (l *Log) Append(line *dao.LogItem) {
 	l.mx.Lock()
 	defer l.mx.Unlock()
 	l.logOptions.SinceTime = line.GetTimestamp()
-	if l.lines.Len() < int(l.logOptions.Lines) {
+	// Keep as many lines as the view shows, so that filters apply to all of them.
+	if l.lines.Len() < max(int(l.logOptions.Lines), l.logOptions.MaxLines) {
 		l.lines.Add(line)
 		return
 	}
