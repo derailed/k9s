@@ -1,0 +1,14 @@
+k9s:
+  body:
+    fgColor: white
+    bgColor: default
+  prompt:
+    fgColor: white
+    border: red
+  views:
+    charts:
+      bgColor: default
+      defaultDialColors: [blue, red]
+      defaultChartColors: [blue, red]
+      resourceColors: red
+    picker: red

@@ -23,10 +23,17 @@ k9s:
     fgColor: *foreground
     bgColor: *background
     logoColor: *blue
+    logoColorMsg: *cyan
+    logoColorInfo: *green
+    logoColorWarn: *orange
+    logoColorError: *red
   prompt:
     fgColor: *foreground
     bgColor: *background
     suggestColor: *orange
+    border:
+      command: *cyan
+      default: *blue
   info:
     fgColor: *magenta
     sectionColor: *foreground
@@ -49,18 +56,24 @@ k9s:
     border:
       fgColor: *selection
       focusColor: *current_line
+      bgColor: default
+      # Unknown nested properties remain accepted.
+      customColor: red
     menu:
       fgColor: *foreground
+      fgStyle: bold
       keyColor: *magenta
       numKeyColor: *magenta
     crumbs:
       fgColor: *foreground
+      keyColor: *blue
       bgColor: *current_line
       activeColor: *current_line
     status:
       newColor: *cyan
       modifyColor: *blue
       addColor: *green
+      pendingColor: *orange
       errorColor: *red
       highlightColor: *orange
       killColor: *comment
@@ -74,6 +87,13 @@ k9s:
   views:
     charts:
       bgColor: default
+      dialBgColor: *background
+      chartBgColor: *background
+      focusFgColor: *foreground
+      focusBgColor: *selection
+      resourceColors:
+        cpu: [default, red]
+        v1/pods: []
       defaultDialColors:
         - *blue
         - *red
@@ -99,6 +119,10 @@ k9s:
       keyColor: *magenta
       colonColor: *blue
       valueColor: *foreground
+    picker:
+      mainColor: *foreground
+      focusColor: *cyan
+      shortcutColor: *orange
     logs:
       fgColor: *foreground
       bgColor: *background

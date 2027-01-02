@@ -6,6 +6,8 @@ package json_test
 import (
 	"os"
 	"path/filepath"
+	"slices"
+	"strings"
 	"testing"
 
 	"github.com/derailed/k9s/internal/config/json"
@@ -85,43 +87,67 @@ func TestValidateSkinDir(t *testing.T) {
 	skinDir := "../../../skins"
 	ee, err := os.ReadDir(skinDir)
 	require.NoError(t, err)
+
 	p := json.NewValidator()
+	count := 0
 	for _, e := range ee {
 		if e.IsDir() {
 			continue
 		}
-		ext := filepath.Ext(e.Name())
-		assert.Equal(t, ".yaml", ext, "expected yaml file: %q", e.Name())
-		assert.NotContains(t, "_", e.Name(), "underscore in: %q", e.Name())
-		bb, err := os.ReadFile(filepath.Join(skinDir, e.Name()))
-		require.NoError(t, err)
-		require.NoError(t, p.Validate(json.SkinSchema, bb), e.Name())
+		count++
+		t.Run(e.Name(), func(t *testing.T) {
+			assert.Equal(t, ".yaml", filepath.Ext(e.Name()), "expected yaml file: %q", e.Name())
+			assert.NotContains(t, "_", e.Name(), "underscore in: %q", e.Name())
+			bb, err := os.ReadFile(filepath.Join(skinDir, e.Name()))
+			require.NoError(t, err)
+			require.NoError(t, p.Validate(json.SkinSchema, bb))
+		})
 	}
+	require.Positive(t, count, "no bundled skins found")
 }
 
 func TestValidateSkin(t *testing.T) {
 	uu := map[string]struct {
-		f   string
-		err string
+		f    string
+		errs []string
 	}{
 		"happy": {
 			f: "testdata/skins/cool.yaml",
 		},
+		"empty-resource-colors": {
+			f: "testdata/skins/empty-resource-colors.yaml",
+		},
 		"toast": {
-			f:   "testdata/skins/toast.yaml",
-			err: `Additional property bodys is not allowed`,
+			f:    "testdata/skins/toast.yaml",
+			errs: []string{"Additional property bodys is not allowed"},
+		},
+		"invalid-types": {
+			f: "testdata/skins/invalid-types.yaml",
+			// 17 string settings and one resource color contain integers;
+			// another resource has a scalar instead of a palette.
+			errs: append([]string{"Invalid type. Expected: array, given: string"},
+				slices.Repeat([]string{"Invalid type. Expected: string, given: integer"}, 18)...),
+		},
+		"invalid-objects": {
+			f: "testdata/skins/invalid-objects.yaml",
+			// Prompt border, chart resource colors and picker must be objects.
+			errs: slices.Repeat([]string{"Invalid type. Expected: object, given: string"}, 3),
 		},
 	}
 
 	v := json.NewValidator()
-	for k := range uu {
-		u := uu[k]
+	for k, u := range uu {
 		t.Run(k, func(t *testing.T) {
 			bb, err := os.ReadFile(u.f)
 			require.NoError(t, err)
-			if err := v.Validate(json.SkinSchema, bb); err != nil {
-				assert.Equal(t, u.err, err.Error())
+
+			err = v.Validate(json.SkinSchema, bb)
+			if len(u.errs) == 0 {
+				require.NoError(t, err)
+				return
 			}
+			require.Error(t, err)
+			assert.ElementsMatch(t, u.errs, strings.Split(err.Error(), "\n"))
 		})
 	}
 }
