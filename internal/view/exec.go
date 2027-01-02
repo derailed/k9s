@@ -23,6 +23,7 @@ import (
 	"github.com/derailed/k9s/internal/model"
 	"github.com/derailed/k9s/internal/render"
 	"github.com/derailed/k9s/internal/slogs"
+	"github.com/derailed/k9s/internal/stderr"
 	"github.com/derailed/k9s/internal/ui/dialog"
 	"github.com/fatih/color"
 	"github.com/google/shlex"
@@ -43,9 +44,6 @@ const (
 )
 
 var editorEnvVars = []string{"K9S_EDITOR", "KUBE_EDITOR", "EDITOR"}
-
-// termStderr is the real terminal stderr, captured before cmd/root.go points os.Stderr at the log.
-var termStderr = os.Stderr
 
 type shellOpts struct {
 	clear, background bool
@@ -597,7 +595,7 @@ func pipe(_ context.Context, opts *shellOpts, statusChan chan<- string, w, e *by
 			}()
 			return nil
 		}
-		cmd.Stdin, cmd.Stdout, cmd.Stderr = os.Stdin, os.Stdout, termStderr
+		cmd.Stdin, cmd.Stdout, cmd.Stderr = os.Stdin, os.Stdout, stderr.Terminal()
 		_, _ = cmd.Stdout.Write([]byte(opts.banner))
 
 		slog.Debug("Exec started")
@@ -622,7 +620,7 @@ func pipe(_ context.Context, opts *shellOpts, statusChan chan<- string, w, e *by
 
 	last := len(cmds) - 1
 	for i := range cmds {
-		cmds[i].Stderr = termStderr
+		cmds[i].Stderr = stderr.Terminal()
 		if i+1 < len(cmds) {
 			r, w := io.Pipe()
 			cmds[i].Stdout, cmds[i+1].Stdin = w, r

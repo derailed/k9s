@@ -5,14 +5,19 @@ package client
 
 import (
 	"encoding/json"
+	"fmt"
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"strconv"
+	"strings"
 	"sync/atomic"
 	"testing"
+	"time"
 
+	"github.com/derailed/k9s/internal/stderr"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	"k8s.io/apimachinery/pkg/util/cache"
@@ -206,4 +211,81 @@ func TestInitConnectionStoresDialClient(t *testing.T) {
 
 	assert.NotNil(t, a.getClient(),
 		"InitConnection should store a Dial client for reuse")
+}
+
+const fakeExecPluginEnv = "K9S_TEST_FAKE_EXEC_PLUGIN"
+
+// TestFakeExecPlugin is the exec credential plugin spawned by the exec plugin tests.
+func TestFakeExecPlugin(t *testing.T) {
+	if os.Getenv(fakeExecPluginEnv) == "" {
+		t.Skip("exec plugin helper process")
+	}
+	_, _ = fmt.Fprintln(os.Stderr, "Error when retrieving token from sso: Token has expired and refresh failed")
+	os.Exit(1)
+}
+
+func writeExecPluginKubeconfig(t *testing.T) string {
+	t.Helper()
+
+	bin, err := os.Executable()
+	require.NoError(t, err)
+	kubeconfig := filepath.Join(t.TempDir(), "config")
+	// client-go caches one exec authenticator per exec config for the whole
+	// process, so each run gets its own env value to not reuse a stale one.
+	content := `apiVersion: v1
+kind: Config
+contexts:
+- context:
+    cluster: cluster1
+    user: user1
+  name: context2
+clusters:
+- cluster:
+    server: https://127.0.0.1:1
+  name: cluster1
+users:
+- name: user1
+  user:
+    exec:
+      apiVersion: client.authentication.k8s.io/v1beta1
+      interactiveMode: Never
+      command: '` + bin + `'
+      args: ["-test.run=^TestFakeExecPlugin$"]
+      env:
+      - name: ` + fakeExecPluginEnv + `
+        value: "` + strconv.FormatInt(time.Now().UnixNano(), 10) + `"
+`
+	require.NoError(t, os.WriteFile(kubeconfig, []byte(content), 0600))
+
+	return kubeconfig
+}
+
+func TestSwitchContextExecPluginFailure(t *testing.T) {
+	restore, err := stderr.Install()
+	require.NoError(t, err)
+	t.Cleanup(restore)
+	t.Cleanup(stderr.Mute(nil))
+
+	_, _, a := setupSwitchTest(t)
+	*a.config.flags.KubeConfig = writeExecPluginKubeconfig(t)
+
+	err = a.SwitchContext(testContext2)
+	require.Error(t, err)
+	assert.True(t,
+		strings.HasPrefix(err.Error(), "Error when retrieving token from sso: Token has expired and refresh failed: "),
+		"exec plugin stderr should lead the error, got %q", err,
+	)
+	assert.Contains(t, err.Error(), "getting credentials")
+	assert.False(t, a.getConnOK())
+}
+
+func TestSwitchContextUnreachable(t *testing.T) {
+	srv, _, a := setupSwitchTest(t)
+	srv.Close()
+
+	err := a.SwitchContext(testContext2)
+	require.Error(t, err)
+	assert.Contains(t, err.Error(), srv.Listener.Addr().String(),
+		"SwitchContext should report why the connectivity check failed")
+	assert.False(t, a.getConnOK())
 }

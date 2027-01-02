@@ -22,6 +22,7 @@ import (
 	"github.com/derailed/k9s/internal/config"
 	"github.com/derailed/k9s/internal/model"
 	"github.com/derailed/k9s/internal/slogs"
+	"github.com/derailed/k9s/internal/stderr"
 	"github.com/derailed/k9s/internal/ui"
 	"github.com/derailed/k9s/internal/ui/dialog"
 	"github.com/derailed/k9s/internal/view/cmd"
@@ -566,6 +567,10 @@ func (a *App) Run() error {
 		return err
 	}
 	a.SetRunning(true)
+	unmute := stderr.Mute(func(msg string) {
+		a.QueueUpdate(func() { a.Flash().SetMessage(model.FlashWarn, msg) })
+	})
+	defer unmute()
 	if err := a.Application.Run(); err != nil {
 		return err
 	}

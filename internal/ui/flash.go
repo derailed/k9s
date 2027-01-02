@@ -74,7 +74,7 @@ func (f *Flash) SetMessage(m model.LevelMessage) {
 			return
 		}
 		f.SetTextColor(flashColor(m.Level))
-		f.SetText(f.flashEmoji(m.Level) + " " + m.Text)
+		f.SetText(f.flashEmoji(m.Level) + " " + tview.Escape(m.Text))
 	}
 
 	if f.testMode {

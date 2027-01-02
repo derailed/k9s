@@ -23,6 +23,7 @@ func TestFlash(t *testing.T) {
 		"info": {l: model.FlashInfo, i: "hello", e: "😎 hello\n"},
 		"warn": {l: model.FlashWarn, i: "hello", e: "😗 hello\n"},
 		"err":  {l: model.FlashErr, i: "hello", e: "😡 hello\n"},
+		"tags": {l: model.FlashWarn, i: "[red::]hello [::b]", e: "😗 [red::[]hello [::b[]\n"},
 	}
 
 	a := ui.NewApp(mock.NewMockConfig(t), "test")

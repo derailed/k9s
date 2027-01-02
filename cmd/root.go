@@ -18,6 +18,7 @@ import (
 	"github.com/derailed/k9s/internal/config"
 	"github.com/derailed/k9s/internal/config/data"
 	"github.com/derailed/k9s/internal/slogs"
+	"github.com/derailed/k9s/internal/stderr"
 	"github.com/derailed/k9s/internal/view"
 	"github.com/lmittmann/tint"
 	"github.com/mattn/go-colorable"
@@ -112,10 +113,11 @@ func run(*cobra.Command, []string) error {
 		TimeFormat: time.RFC3339,
 	})))
 
-	// Exec credential plugins inherit os.Stderr and would paint over the UI, so log it.
-	termStderr := os.Stderr
-	os.Stderr = logFile
-	defer func() { os.Stderr = termStderr }()
+	restoreStderr, err := stderr.Install()
+	if err != nil {
+		slog.Warn("Unable to guard stderr", slogs.Error, err)
+	}
+	defer restoreStderr()
 
 	cfg, err := loadConfiguration()
 	if err != nil {
