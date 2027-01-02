@@ -91,6 +91,13 @@ func (n *Node) showPods(a *App, _ ui.Tabular, _ *client.GVR, path string) {
 	showPods(a, n.GetTable().GetSelectedItem(), nil, "spec.nodeName="+path)
 }
 
+func nodeActionPrompt(action string, count int) string {
+	if count == 1 {
+		return action + " 1 node?"
+	}
+	return fmt.Sprintf("%s %d nodes?", action, count)
+}
+
 func (n *Node) drainCmd(evt *tcell.EventKey) *tcell.EventKey {
 	sels := n.GetTable().GetSelectedItems()
 	if len(sels) == 0 {
@@ -141,19 +148,12 @@ func (n *Node) toggleCordonCmd(cordon bool) func(evt *tcell.EventKey) *tcell.Eve
 			return evt
 		}
 
-		title, msg := "Confirm ", ""
+		action := "Uncordon"
 		if cordon {
-			title, msg = title+"Cordon", "Cordon "
-		} else {
-			title, msg = title+"Uncordon", "Uncordon "
-		}
-		if len(sels) == 1 {
-			msg += sels[0] + "?"
-		} else {
-			msg += fmt.Sprintf("(%d) marked %s?", len(sels), n.GVR().R())
+			action = "Cordon"
 		}
 		d := n.App().Styles.Dialog()
-		dialog.ShowConfirm(&d, n.App().Content.Pages, title, msg, func() {
+		dialog.ShowConfirm(&d, n.App().Content.Pages, "Confirm "+action, nodeActionPrompt(action, len(sels)), func() {
 			res, err := dao.AccessorFor(n.App().factory, n.GVR())
 			if err != nil {
 				n.App().Flash().Err(err)
@@ -170,7 +170,7 @@ func (n *Node) toggleCordonCmd(cordon bool) func(evt *tcell.EventKey) *tcell.Eve
 				}
 			}
 			n.Refresh()
-		}, func() {})
+		}, func() {}, sels...)
 
 		return nil
 	}

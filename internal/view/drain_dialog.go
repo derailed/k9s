@@ -4,7 +4,6 @@
 package view
 
 import (
-	"fmt"
 	"strconv"
 	"time"
 
@@ -72,19 +71,13 @@ func ShowDrain(view ResourceViewer, sels []string, opts dao.DrainOptions, okFn D
 	})
 
 	modal := tview.NewModalForm("<Drain>", f)
-	path := "Drain "
-	if len(sels) == 1 {
-		path += sels[0]
-	} else {
-		path += fmt.Sprintf("(%d) nodes", len(sels))
-	}
-	path += "?"
-	modal.SetText(path)
+	modal.SetTextColor(styles.FgColor.Color())
 	modal.SetDoneFunc(func(int, string) {
 		DismissDrain(view, pages)
 	})
 
-	pages.AddPage(drainKey, modal, false, true)
+	prompt := nodeActionPrompt("Drain", len(sels))
+	pages.AddPage(drainKey, ui.NewSelectionModal(modal, f, prompt, sels), false, true)
 	pages.ShowPage(drainKey)
 	view.App().SetFocus(pages.GetPrimitive(drainKey))
 }
