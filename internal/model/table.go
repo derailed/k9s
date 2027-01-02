@@ -119,10 +119,17 @@ func (t *Table) RemoveListener(l TableListener) {
 
 // Watch initiates model updates.
 func (t *Table) Watch(ctx context.Context) error {
+	synced, _ := ctx.Value(internal.KeyCacheSynced).(<-chan struct{})
+	// A warm cache is already reflected in the first read.
+	select {
+	case <-synced:
+		synced = nil
+	default:
+	}
 	if err := t.refresh(ctx); err != nil {
 		return err
 	}
-	go t.updater(ctx)
+	go t.updater(ctx, synced)
 
 	return nil
 }
@@ -200,28 +207,39 @@ func (t *Table) Peek() *model1.TableData {
 	return t.data.Clone()
 }
 
-func (t *Table) updater(ctx context.Context) {
+func (t *Table) updater(ctx context.Context, synced <-chan struct{}) {
 	bf := backoff.NewExponentialBackOff()
 	bf.InitialInterval, bf.MaxElapsedTime = initRefreshRate, maxReaderRetryInterval
-	rate := initRefreshRate
+	next := time.After(initRefreshRate)
 	for {
 		select {
 		case <-ctx.Done():
 			return
-		case <-time.After(rate):
-			rate = t.refreshRate
-			err := backoff.Retry(func() error {
-				if err := t.refresh(ctx); err != nil {
-					slog.Error("Refresh failed", slogs.GVR, t.gvr)
-					return err
-				}
-				return nil
-			}, backoff.WithContext(bf, ctx))
-			if err != nil {
-				slog.Warn("Reconciler exited", slogs.Error, err)
-				t.fireTableLoadFailed(err)
-				return
+		case <-synced:
+			synced = nil
+			if !t.Empty() {
+				continue
 			}
+		case <-next:
+			next = nil
+		}
+		if ctx.Err() != nil {
+			return
+		}
+		err := backoff.Retry(func() error {
+			if err := t.refresh(ctx); err != nil {
+				slog.Error("Refresh failed", slogs.GVR, t.gvr)
+				return err
+			}
+			return nil
+		}, backoff.WithContext(bf, ctx))
+		if err != nil {
+			slog.Warn("Reconciler exited", slogs.Error, err)
+			t.fireTableLoadFailed(err)
+			return
+		}
+		if next == nil {
+			next = time.After(t.refreshRate)
 		}
 	}
 }
