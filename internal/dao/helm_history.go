@@ -14,6 +14,8 @@ import (
 	"github.com/derailed/k9s/internal/config/data"
 	"github.com/derailed/k9s/internal/render/helm"
 	"helm.sh/helm/v3/pkg/action"
+	"helm.sh/helm/v3/pkg/chartutil"
+	"helm.sh/helm/v3/pkg/release"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/runtime"
 )
@@ -113,7 +115,7 @@ func (h *HelmHistory) ToYAML(path string, _ bool) (string, error) {
 	return resp.Release.Manifest, nil
 }
 
-// GetValues return the config for this chart.
+// GetValues returns the values of a release revision.
 func (h *HelmHistory) GetValues(path string, allValues bool) ([]byte, error) {
 	rel, err := h.Get(context.Background(), path)
 	if err != nil {
@@ -125,14 +127,12 @@ func (h *HelmHistory) GetValues(path string, allValues bool) ([]byte, error) {
 		return nil, fmt.Errorf("expected helm.ReleaseRes, but got %T", rel)
 	}
 
-	var content any
-	if allValues {
-		content = resp.Release.Chart.Values
-	} else {
-		content = resp.Release.Config
+	vals, err := releaseValues(resp.Release, allValues)
+	if err != nil {
+		return nil, err
 	}
 
-	return data.WriteYAML(content)
+	return data.WriteYAML(vals)
 }
 
 func (h *HelmHistory) Rollback(_ context.Context, path, rev string) error {
@@ -170,4 +170,17 @@ func (h *HelmHistory) Delete(_ context.Context, path string, _ *metav1.DeletionP
 	}
 
 	return nil
+}
+
+// ----------------------------------------------------------------------------
+// Helpers...
+
+// releaseValues returns the user supplied values of a release or, when allValues
+// is set, the chart defaults overridden by them, as `helm get values --all` does.
+func releaseValues(r *release.Release, allValues bool) (map[string]any, error) {
+	if !allValues {
+		return r.Config, nil
+	}
+
+	return chartutil.CoalesceValues(r.Chart, r.Config)
 }
