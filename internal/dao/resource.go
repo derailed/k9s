@@ -80,6 +80,10 @@ func (r *Resource) Get(_ context.Context, path string) (runtime.Object, error) {
 
 // ToYAML returns a resource yaml.
 func (r *Resource) ToYAML(path string, showManaged bool) (string, error) {
+	// The informer cache has no managedFields, ask the api server for them.
+	if showManaged {
+		return r.Generic.ToYAML(path, showManaged)
+	}
 	o, err := r.Get(context.Background(), path)
 	if err != nil {
 		return "", err
