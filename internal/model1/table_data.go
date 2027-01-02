@@ -226,7 +226,7 @@ func (t *TableData) filterToast() *RowEvents {
 		return rr
 	}
 	t.rowEvents.Range(func(_ int, re RowEvent) bool {
-		if re.Row.Fields[idx] != "" {
+		if !isValidAt(re.Row, idx) {
 			rr.Add(&re)
 		}
 		return true

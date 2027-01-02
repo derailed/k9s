@@ -162,6 +162,27 @@ func TestTableDataComputeSortCol(t *testing.T) {
 	}
 }
 
+func TestFaultFilter(t *testing.T) {
+	header := Header{{Name: "NAME"}, {Name: "VALID"}}
+	for _, tc := range []struct {
+		name   string
+		fields Fields
+		want   int
+	}{
+		{"healthy", Fields{"pod", "True"}, 0},
+		{"blank", Fields{"pod", ""}, 0},
+		{"failed", Fields{"pod", "false"}, 1},
+		{"reason", Fields{"pod", "CrashLoopBackOff"}, 1},
+		{"partial", Fields{"pod"}, 0},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			rows := NewRowEventsWithEvts(RowEvent{Row: Row{ID: "pod", Fields: tc.fields}})
+			data := NewTableDataWithRows(client.NewGVR("pods"), header, rows)
+			assert.Equal(t, tc.want, data.Filter(FilterOpts{Toast: true}).RowCount())
+		})
+	}
+}
+
 func TestTableDataDiff(t *testing.T) {
 	uu := map[string]struct {
 		t1, t2 *TableData
