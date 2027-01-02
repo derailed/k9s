@@ -12,3 +12,9 @@ var (
 type CustomResourceDefinition struct {
 	Resource
 }
+
+// ToYAML returns a resource yaml.
+func (c *CustomResourceDefinition) ToYAML(path string, showManaged bool) (string, error) {
+	// The informer cache has no schemas, ask the api server for them.
+	return c.Generic.ToYAML(path, showManaged)
+}

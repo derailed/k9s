@@ -277,9 +277,32 @@ func (f *Factory) ForResource(ns string, gvr *client.GVR) (informers.GenericInfo
 
 	f.mx.RLock()
 	defer f.mx.RUnlock()
+	if gvr == client.CrdGVR {
+		// Fails once the informer is running, by then the transform is already set.
+		_ = inf.Informer().SetTransform(stripCRDSchemas)
+	}
 	fact.Start(f.stopChan)
 
 	return inf, nil
+}
+
+// stripCRDSchemas drops the OpenAPI schemas before a CRD hits the informer cache.
+// They are nearly all of a CRD and only the YAML view shows them, which asks the
+// api server.
+func stripCRDSchemas(o any) (any, error) {
+	u, ok := o.(*unstructured.Unstructured)
+	if !ok {
+		return o, nil
+	}
+	vv, _, _ := unstructured.NestedFieldNoCopy(u.Object, "spec", "versions")
+	versions, _ := vv.([]any)
+	for _, v := range versions {
+		if version, ok := v.(map[string]any); ok {
+			delete(version, "schema")
+		}
+	}
+
+	return o, nil
 }
 
 func (f *Factory) ensureFactory(ns string) (di.DynamicSharedInformerFactory, error) {
